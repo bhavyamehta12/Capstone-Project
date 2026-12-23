@@ -74,6 +74,8 @@ for command in [["local.py", "init"], ["-m", "alembic", "upgrade", "head"]] + (
     [["-m", "app.seed"]] if Path("app/seed.py").exists() else []
 ):
     subprocess.run([py, *command], check=True)
+if not args.qa:
+    subprocess.run([py, "-m", "app.demo_roster"], check=True)
 launch(
     "api",
     [
