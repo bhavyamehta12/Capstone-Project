@@ -13,7 +13,6 @@ from app.models import Ticket, User
 from app.services import tickets as svc
 from app.services.accounts import now
 from app.services.core import write
-from app.services.notifications import notify_sla_breaches
 from app.services.rules import sla
 from app.utils.errors import require
 
@@ -48,8 +47,6 @@ def sla_summary(actor=Depends(principal), db=Depends(session), clock=Depends(now
     active = db.scalars(
         svc.scope(actor).where(Ticket.status.in_(svc.ACTIVE_STATUSES))
     ).all()
-    if notify_sla_breaches(db, active, clock):
-        db.commit()
     breached = 0
     warning = 0
     within_target = 0
@@ -132,8 +129,6 @@ def create(body: svc.Issue, actor=Depends(principal), db=Depends(session), clock
 @router.get("/tickets/{ticket_id}")
 def detail(ticket_id: int, actor=Depends(principal), db=Depends(session), clock=Depends(now)):
     item = svc.find(db, actor, ticket_id)
-    if notify_sla_breaches(db, [item], clock):
-        db.commit()
     return svc.present(db, item, clock, True, actor=actor)
 
 
