@@ -29,6 +29,7 @@ def test_wrong(client):
 
 
 def test_escalation(client):
+    login(client, "admin")
     assert (
         client.post(
             "/auth/register",
