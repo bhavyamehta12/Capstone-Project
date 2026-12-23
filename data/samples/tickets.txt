@@ -1,0 +1,3 @@
+INC-1024,EMP-102,My laptop is not starting,Blank screen
+INC-1025,EMP-103,VPN problem,"No connection, tried twice"
+INC-1025,EMP-103,Duplicate,Duplicate report
