@@ -76,10 +76,6 @@ function Dashboard({ t, a }) {
           to="/tickets?status=OPEN"
         />
       </div>
-      <div className="analytics">
-        <Volume values={t.volume} />
-        <Breakdown title="Asset allocation" values={a.status} />
-      </div>
       <div className="quick">
         <Link to="/assets?status=AVAILABLE">
           <MonitorCheck size={16} />
@@ -92,6 +88,10 @@ function Dashboard({ t, a }) {
         <Link to="/reports?kind=sla">
           SLA breaches <b>{t.breached}</b>
         </Link>
+      </div>
+      <div className="analytics">
+        <Volume values={t.volume} />
+        <Breakdown title="Asset allocation" values={a.status} />
       </div>
     </>
   );
@@ -135,12 +135,13 @@ export function Home() {
     );
   const totals = useData(admin ? "/reports/tickets" : null),
     inventory = useData(admin ? "/reports/assets" : null);
+  const activeTickets = useData(admin ? null : "/tickets?active=true&size=1");
   const [id, show] = useState(null);
   return (
     <>
       <Heading
         title={
-          admin ? "Operations overview" : "Hello, " + me.name.split(" ")[0]
+          admin ? "Operations overview" : "My workspace"
         }
         sub={
           admin
@@ -164,6 +165,14 @@ export function Home() {
           </Link>
         </Button>
       </Heading>
+      {!admin && (
+        <dl className="employee-metrics">
+          {[[assets, "My devices"], [activeTickets, "Active tickets"], [tickets, "Total tickets"]].map(([state, name]) => (
+            <div key={name} className="card"><dt>{name}</dt><dd><Result state={state}>{data => data.total}</Result></dd></div>
+          ))}
+        </dl>
+      )}
+      <div className={admin ? undefined : "employee-workspace"}>
       {admin ? (
         <Result state={totals}>
           {(t) => (
@@ -227,6 +236,7 @@ export function Home() {
           )}
         </Result>
       </section>
+      </div>
       {admin && <RecentActivity />}
       {!!id && <TicketDetails id={id} close={() => show(null)} />}
     </>
