@@ -323,7 +323,7 @@ function ActivityTimeline({ entries }) {
     <div className="timeline stack">
       <h2>Timeline</h2>
       {entries.map((h, i) => (
-        <div key={i} className="pl-4 border-l-2 border-indigo-200 text-sm">
+        <div key={i} className="pl-4 border-l-2 border-[#e3d8cb] text-sm">
           <b>{h.event}</b>
           <small>
             {h.actor} · {date(h.time)}
