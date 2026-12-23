@@ -12,7 +12,7 @@ from app.database.repositories import current, fetch
 from app.models import Device, History, Ticket, TicketAttachment, TicketComment, User
 from app.schemas import Change, Input, Name, OptionalText, Text
 from app.services import assets
-from app.services.notifications import notify_admins, notify_user
+from app.services.notifications import notify_admins, notify_sla_breaches, notify_user
 from app.services.rules import classify, sla, target
 from app.utils.decorators import log_activity, login_required, set_audit
 from app.utils.errors import InvalidStatusTransitionError, InvalidTicketError, require
@@ -335,6 +335,7 @@ def create_ticket(db, actor, body, clock):
         entity=t.code,
         new_value={"status": "OPEN", "priority": t.priority, "category": t.category},
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -382,6 +383,7 @@ def update_priority(db, actor, identifier, body: Priority, clock):
         new_value={"priority": body.priority, "hours": new_hours, "deadline": new_sla.isoformat()},
         reason=body.reason,
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -449,6 +451,7 @@ def assign_ticket(db, actor, identifier, body: Routing, clock):
         new_value={"status": "ASSIGNED", "assigned_to": agent.id},
         reason=body.reason,
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -487,6 +490,7 @@ def start_ticket(db, actor, identifier, body: Change, clock):
         previous_value=before,
         new_value={"status": "IN_PROGRESS"},
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -540,6 +544,7 @@ def request_user_info(db, actor, identifier, body: ReasonAction, clock):
         new_value={"status": "WAITING_FOR_USER"},
         reason=body.reason,
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -587,6 +592,7 @@ def resolve_ticket(db, actor, identifier, body: Resolve, clock):
         previous_value=before,
         new_value={"status": "RESOLVED", "resolution_summary": body.resolution_summary},
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -620,6 +626,7 @@ def confirm_close(db, actor, identifier, body: Change, clock):
         previous_value=before,
         new_value={"status": "CLOSED"},
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -664,6 +671,7 @@ def admin_close(db, actor, identifier, body: ReasonAction, clock):
         new_value={"status": "CLOSED"},
         reason=body.reason,
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -743,6 +751,7 @@ def reopen_ticket(db, actor, identifier, body: ReasonAction, clock):
         new_value={"status": "REOPENED"},
         reason=body.reason,
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 
@@ -797,6 +806,7 @@ def cancel_ticket(db, actor, identifier, body: ReasonAction, clock):
         new_value={"status": "CANCELLED"},
         reason=body.reason,
     )
+    notify_sla_breaches(db, [t], clock)
     return present(db, t, clock, actor=actor)
 
 

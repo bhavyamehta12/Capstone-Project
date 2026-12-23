@@ -100,3 +100,56 @@ def test_rollback(client, monkeypatch):
         event.remove(Audit, "before_insert", fail)
     assert before == counts()
     assert not sent
+
+
+def test_sla_notification_once_per_breach(client):
+    """A breached ticket generates exactly one notification on mutation.
+
+    Views (GET) must not trigger any database writes or alerts, even when the
+    ticket is already past its SLA deadline. Repeated views after a mutation
+    must not create duplicate notifications.
+    """
+    login(client, "admin")
+    asset = client.get("/assets?q=LAP-1023").json()["items"][0]
+
+    # Create a HIGH priority ticket at ten (4-hour SLA, deadline = ten + 4hr)
+    app.dependency_overrides[now] = lambda: ten
+    try:
+        res = client.post("/tickets", json=dict(story, asset_id=asset["id"]))
+        assert res.status_code == 201, res.text
+        ticket = res.json()
+        url = "/tickets/" + str(ticket["id"])
+    finally:
+        app.dependency_overrides.clear()
+
+    # Advance clock past the SLA deadline
+    app.dependency_overrides[now] = lambda: ten + timedelta(hours=5)
+    try:
+        # Views must not create notifications
+        client.get(url)
+        client.get(url)
+
+        notifs = client.get("/notifications").json()
+        breach_notifs = [n for n in notifs["items"] if n["kind"] == "sla.breached"]
+        assert len(breach_notifs) == 0, "Viewing a breached ticket must not create a notification"
+
+        # A mutation triggers notify_sla_breaches - exactly one notification
+        res = client.post(
+            url + "/comments",
+            json={"message": "Breach check", "version": ticket["version"]},
+        )
+        assert res.status_code == 200, res.text
+
+        notifs = client.get("/notifications").json()
+        breach_notifs = [n for n in notifs["items"] if n["kind"] == "sla.breached"]
+        assert len(breach_notifs) == 1
+
+        # Repeated views after mutation must not create duplicates
+        for _ in range(3):
+            client.get(url)
+
+        notifs = client.get("/notifications").json()
+        breach_notifs = [n for n in notifs["items"] if n["kind"] == "sla.breached"]
+        assert len(breach_notifs) == 1
+    finally:
+        app.dependency_overrides.clear()
