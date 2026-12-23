@@ -12,6 +12,7 @@ AssetDesk tracks equipment custody and the path from a reported issue to a verif
 - Support sees assigned cases and submitted requests, ordered by priority within active work. Equipment access is limited to active reporters. Start investigation, add notes and resolve with a nonblank explanation.
 - Admin can manage staff, track custody, transfer and return equipment, route work, override priority, close resolved cases, view audit records, filter reports and export CSV.
 - All three roles can submit tickets. Staff may supply an active employee ID to report on their behalf. The employee becomes the requester. The signed-in author stays on the timeline. Only the assigned engineer can start or resolve the case.
+- The API checks for overdue active tickets at startup and every minute. Each breach creates one inbox notification per active administrator, even when nobody opens the dashboard.
 - SLA status remains visible in ticket details, reports and CSV without countdowns or due dates. The API retains its original time fields. Ticket volume groups creation dates by active day in IST.
 - Search and filters survive opening a detail panel. Private live events invalidate affected views. All dashboards use PostgreSQL data.
 
