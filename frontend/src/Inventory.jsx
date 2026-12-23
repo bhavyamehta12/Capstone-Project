@@ -17,7 +17,7 @@ import {
   Badge,
 } from "./UI";
 const types = { Laptop, Monitor, Printer, Keyboard, Mouse };
-export function Device({ item }) {
+export function Device({ item, compact = false }) {
   const Icon = types[item.kind] || Laptop;
   return (
     <span className="flex gap-3 items-center">
@@ -27,6 +27,7 @@ export function Device({ item }) {
       <span>
         {item.brand} {item.model}
         <small>{item.tag}</small>
+        {!compact && <small>{item.kind} | Serial: {item.serial || "Not recorded"}</small>}
       </span>
     </span>
   );
@@ -398,12 +399,12 @@ export default function Inventory() {
                     "tag",
                     (a) => (
                       <button className="link" onClick={() => show(a.id)}>
-                        <Device item={a} />
+                        <Device item={a} compact />
                       </button>
                     ),
                   ],
                   ["Type", "kind"],
-                  ["Serial", "serial"],
+                  ["Serial", "serial", a => a.serial || "Not recorded"],
                   ["Status", "status", (a) => <Badge value={a.status} />],
                   ...(admin
                     ? [["Assigned to", null, (a) => a.holder || "—"]]
