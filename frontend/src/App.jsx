@@ -15,7 +15,6 @@ import { Ticket } from "lucide-react";
 import { useLive } from "./live";
 import Inventory from "./Inventory";
 import {
-  PanelLeft,
   Laptop,
   Users,
   Menu as Bars,
@@ -34,9 +33,6 @@ export default function App() {
     [message, notify] = useState(""),
     [open, toggle] = useState(false),
     [failed, fail] = useState(false);
-  const [compact, collapse] = useState(
-    () => localStorage.getItem("compact") === "yes",
-  );
   useEffect(() => {
     const media = matchMedia("(min-width: 951px)");
     function resize() {
@@ -141,7 +137,7 @@ export default function App() {
   return (
     <Context.Provider value={{ me, signed, refresh, revision }}>
       <div
-        className={compact ? "shell compact" : "shell"}
+        className="shell"
         onKeyDown={(e) => {
           if (e.key === "Escape" && open) {
             dismiss();
@@ -154,8 +150,6 @@ export default function App() {
             {...{
               open,
               toggle,
-              compact,
-              collapse,
               pages,
               location,
               live,
@@ -252,8 +246,6 @@ function AppSidebar({ open, dismiss, pages, me }) {
 function AppHeader({
   open,
   toggle,
-  compact,
-  collapse,
   pages,
   location,
   live,
@@ -275,16 +267,6 @@ function AppHeader({
         }}
       >
         <Bars />
-      </button>
-      <button
-        className="desktop icon"
-        aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
-        onClick={() => {
-          localStorage.setItem("compact", compact ? "no" : "yes");
-          collapse(!compact);
-        }}
-      >
-        <PanelLeft size={18} />
       </button>
       <span className="crumb">
         AssetDesk &nbsp; / &nbsp;{" "}
