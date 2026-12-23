@@ -1,0 +1,4 @@
+EMP-102,Priya Sharma,priya@example.org
+EMP-103,Sam Wilson,sam@example.org
+EMP-102,Priya Sharma,duplicate@example.org
+BAD,Incomplete
