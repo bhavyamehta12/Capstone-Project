@@ -26,8 +26,7 @@ export function Brand() {
   );
 }
 export function Login({ signed }) {
-  const [join, toggle] = useState(false),
-    [visible, show] = useState(false);
+  const [visible, show] = useState(false);
   return (
     <main className="login">
       <section className="brandSide">
@@ -48,22 +47,16 @@ export function Login({ signed }) {
       </section>
       <section className="auth">
         <div>
-          <h1>{join ? "Create account" : "Welcome back"}</h1>
-          <p>
-            {join
-              ? "Register as an employee."
-              : "Sign in to your AssetDesk workspace."}
-          </p>
+          <h1>Welcome back</h1>
+          <p>Sign in with your company account.</p>
           <Form
-            key={String(join)}
             action={
               <>
-                {join ? "Create account" : "Sign in"}
+                Sign in
                 <ArrowRight size={17} />
               </>
             }
             submit={async (data) => {
-              if (join) await api("/auth/register", "POST", data);
               signed(
                 await api("/auth/login", "POST", {
                   email: data.email,
@@ -72,14 +65,6 @@ export function Login({ signed }) {
               );
             }}
           >
-            {join && (
-              <Field
-                title="Full name"
-                name="name"
-                autoComplete="name"
-                required
-              />
-            )}
             <Field
               title="Email address"
               type="email"
@@ -90,16 +75,13 @@ export function Login({ signed }) {
             />
             <div className="relative">
               <Field
-                title={join ? "Password (10–128 characters)" : "Password"}
+                title="Password"
                 maxLength={128}
                 name="password"
                 required
                 type={visible ? "text" : "password"}
-                minLength={join ? 10 : 1}
-                placeholder={
-                  join ? "At least 10 characters" : "Enter your password"
-                }
-                autoComplete={join ? "new-password" : "current-password"}
+                placeholder="Enter your password"
+                autoComplete="current-password"
               />
               <button
                 className="absolute right-3 bottom-3"
@@ -111,12 +93,7 @@ export function Login({ signed }) {
               </button>
             </div>
           </Form>
-          <div className="text-sm text-center mt-7">
-            {join ? "Already registered?" : "New employee?"}{" "}
-            <button className="link" onClick={() => toggle(!join)}>
-              {join ? "Sign in" : "Create account"}
-            </button>
-          </div>
+
         </div>
       </section>
     </main>
@@ -262,7 +239,7 @@ function Equipment({ user }) {
           <h2>Assigned equipment · {d.total}</h2>
           {d.items.map((a) => (
             <p key={a.id}>
-              {a.tag} · {a.brand} {a.model}
+              {a.brand} {a.model} | {a.kind}<br />{a.tag} | Serial: {a.serial || "Not recorded"}
             </p>
           ))}
           {!!d.total && (
