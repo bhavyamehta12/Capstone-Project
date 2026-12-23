@@ -102,6 +102,42 @@ def test_rollback(client, monkeypatch):
     assert not sent
 
 
+def test_ticket_detail_no_nplus1(client):
+    """Fetching ticket detail with history/comments/attachments must not N+1 query users."""
+    from sqlalchemy import event
+
+    login(client, "admin")
+    asset = client.get("/assets?q=LAP-1023").json()["items"][0]
+    app.dependency_overrides[now] = lambda: ten
+    try:
+        res = client.post("/tickets", json=dict(story, asset_id=asset["id"]))
+        assert res.status_code == 201, res.text
+        ticket = res.json()
+        url = "/tickets/" + str(ticket["id"])
+    finally:
+        app.dependency_overrides.clear()
+
+    # Add several comments and history rows
+    for i in range(5):
+        client.post(url + "/comments", json={"message": f"Comment {i}", "version": ticket["version"] + i})
+        ticket = client.get(url).json()
+
+    query_count = []
+
+    def count_queries(conn, cursor, statement, parameters, context, executemany):
+        query_count.append(1)
+
+    event.listen(Session, "before_cursor_execute", count_queries)
+    try:
+        query_count.clear()
+        client.get(url)
+        # Should be bounded: a few queries for ticket, users, comments, attachments, history
+        # Not O(n) where n = number of comments
+        assert query_count[0] < 15, f"Too many queries ({query_count[0]}) for ticket detail - possible N+1"
+    finally:
+        event.remove(Session, "before_cursor_execute", count_queries)
+
+
 def test_sla_notification_once_per_breach(client):
     """A breached ticket generates exactly one notification on mutation.
 

@@ -30,20 +30,34 @@ with psycopg.connect(
             "DB_PORT": "55432",
             "PGOPTIONS": "-c search_path=" + schema,
         }
-        for command, expected in [
-            ("upgrade head", 8),
-            ("downgrade base", 1),
-            ("upgrade head", 8),
-        ]:
-            subprocess.run(
-                [sys.executable, "-m", "alembic", *command.split()], env=profile, check=True
-            )
-            tables = db.execute(
-                "SELECT count(*) FROM information_schema.tables WHERE table_schema=%s",
-                (schema,),
-            ).fetchone()[0]
-            assert tables == expected, (command, tables)
-            print(command, tables)
+        # Migration 005 is irreversible; test upgrade only.
+        subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"], env=profile, check=True
+        )
+        tables = db.execute(
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema=%s",
+            (schema,),
+        ).fetchone()[0]
+        assert tables == 8, ("upgrade head", tables)
+        print("upgrade head", tables)
+
+        # Downgrade is intentionally not supported for migration 005.
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", "downgrade", "base"], env=profile,
+            capture_output=True, text=True,
+        )
+        assert result.returncode != 0, "downgrade should fail for irreversible migration 005"
+
+        # Re-upgrade after failed downgrade should still work.
+        subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"], env=profile, check=True
+        )
+        tables = db.execute(
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema=%s",
+            (schema,),
+        ).fetchone()[0]
+        assert tables == 8, ("re-upgrade head", tables)
+        print("re-upgrade head", tables)
     finally:
         db.execute(
             psycopg.sql.SQL("DROP SCHEMA {} CASCADE").format(psycopg.sql.Identifier(schema))

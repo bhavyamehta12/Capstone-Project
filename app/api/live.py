@@ -95,7 +95,7 @@ async def connect(ws: WebSocket):
                 return
             if payload:
                 await asyncio.wait_for(ws.send_json(payload), 5)
-    except WebSocketDisconnect, RuntimeError, TimeoutError, KeyError:
+    except (WebSocketDisconnect, RuntimeError, TimeoutError, KeyError):
         logger.debug("disconnected")
     finally:
         listeners.discard(queue)

@@ -38,7 +38,7 @@ def network_status():
         reason = "Connection unavailable"
     except requests.HTTPError:
         reason = "HTTP error"
-    except ValueError, KeyError, TypeError:
+    except (ValueError, KeyError, TypeError):
         reason = "Invalid response"
     except requests.RequestException:
         reason = "Provider unavailable"

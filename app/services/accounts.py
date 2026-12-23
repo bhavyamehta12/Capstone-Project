@@ -328,8 +328,6 @@ def reset_password(db, actor, identifier, body):
         reason=body.reason,
     )
     result = public(user, get_profile(db, user.id))
-    if body.password is None:
-        result["temporary_password"] = temp_secret
     return result
 
 

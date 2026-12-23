@@ -19,6 +19,9 @@ from app.services.reports import network_status, safe
         (requests.Timeout(), "Timed out"),
         (requests.ConnectionError(), "Connection unavailable"),
         (requests.HTTPError(), "HTTP error"),
+        (ValueError(), "Invalid response"),
+        (KeyError(), "Invalid response"),
+        (TypeError(), "Invalid response"),
         (None, "Invalid response"),
     ],
 )

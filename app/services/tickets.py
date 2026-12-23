@@ -127,12 +127,13 @@ def _format_comments(db, ticket_id, actor):
     if actor and actor.role == "EMPLOYEE":
         stmt = stmt.where(TicketComment.comment_type == "PUBLIC_COMMENT")
     rows = db.scalars(stmt.order_by(TicketComment.id)).all()
+    users = _user_map(db, {c.author_id for c in rows})
     return [
         dict(
             id=c.id,
             comment_type=c.comment_type,
-            author=db.get(User, c.author_id).name,
-            author_role=db.get(User, c.author_id).role,
+            author=users[c.author_id][0],
+            author_role=users[c.author_id][1],
             body=c.body,
             created_at=c.created_at,
         )
@@ -145,6 +146,7 @@ def _format_attachments(db, ticket_id, actor):
     if actor and actor.role == "EMPLOYEE":
         stmt = stmt.where(TicketAttachment.visibility == "PUBLIC")
     rows = db.scalars(stmt.order_by(TicketAttachment.id)).all()
+    users = _user_map(db, {a.uploaded_by for a in rows})
     return [
         dict(
             id=a.id,
@@ -152,7 +154,7 @@ def _format_attachments(db, ticket_id, actor):
             content_type=a.content_type,
             size_bytes=a.size_bytes,
             visibility=a.visibility,
-            uploaded_by=db.get(User, a.uploaded_by).name,
+            uploaded_by=users[a.uploaded_by][0],
             created_at=a.created_at,
         )
         for a in rows
@@ -160,21 +162,31 @@ def _format_attachments(db, ticket_id, actor):
 
 
 def _format_history(db, ticket_id):
+    rows = db.scalars(
+        select(History).where(History.ticket_id == ticket_id).order_by(History.id)
+    ).all()
+    users = _user_map(db, {h.actor_id for h in rows})
     return [
         dict(
             id=h.id,
             event=h.event,
-            actor=db.get(User, h.actor_id).name,
+            actor=users[h.actor_id][0],
             message=h.message,
             previous_value=h.previous_value,
             new_value=h.new_value,
             reason=h.reason,
             time=h.created_at,
         )
-        for h in db.scalars(
-            select(History).where(History.ticket_id == ticket_id).order_by(History.id)
-        )
+        for h in rows
     ]
+
+
+def _user_map(db, user_ids):
+    """Batch-load users by id, returning {id: (name, role)}."""
+    if not user_ids:
+        return {}
+    rows = db.scalars(select(User).where(User.id.in_(user_ids))).all()
+    return {u.id: (u.name, u.role) for u in rows}
 
 
 def present(db, t, clock, detail=False, actor=None):
@@ -219,9 +231,17 @@ def present(db, t, clock, detail=False, actor=None):
     }
     data.update(
         sla(t, clock),
-        requester=db.get(User, t.created_by).name,
-        agent=db.get(User, t.assigned_to).name if t.assigned_to else None,
-        assigned_by_name=db.get(User, t.assigned_by).name if t.assigned_by else None,
+    )
+    user_ids = {t.created_by}
+    if t.assigned_to:
+        user_ids.add(t.assigned_to)
+    if t.assigned_by:
+        user_ids.add(t.assigned_by)
+    users = _user_map(db, user_ids)
+    data.update(
+        requester=users[t.created_by][0],
+        agent=users[t.assigned_to][0] if t.assigned_to else None,
+        assigned_by_name=users[t.assigned_by][0] if t.assigned_by else None,
     )
     if detail:
         data["description"] = t.description
