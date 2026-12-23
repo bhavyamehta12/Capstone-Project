@@ -166,7 +166,7 @@ def catalog(db=Depends(session), actor=Depends(principal)):
     pending = select(AssetRequest.asset_id).where(AssetRequest.status == "PENDING")
     rows = db.scalars(select(Device).where(Device.status == "AVAILABLE", Device.archived_at.is_(None),
         Device.id.not_in(pending)).order_by(Device.tag))
-    return [dict(id=d.id, label=f"{d.tag} - {d.brand} {d.model}") for d in rows]
+    return [dict(id=d.id, label=f"{d.brand} {d.model} | {d.kind} | {d.tag} | Serial: {d.serial or 'Not recorded'}") for d in rows]
 
 
 @router.post("/asset-requests", status_code=201)
