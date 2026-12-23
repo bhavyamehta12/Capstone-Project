@@ -1,0 +1,22 @@
+[tool.black]
+line-length = 95
+target-version = ["py314"]
+[tool.pylint.main]
+jobs = 1
+fail-under = 9.5
+persistent = false
+[tool.pylint.format]
+max-line-length = 105
+[tool.pylint.design]
+max-args = 12
+max-positional-arguments = 12
+min-public-methods = 0
+[tool.pylint.messages_control]
+# Small Pydantic commands, ORM records and HTTP handlers use module docs.
+disable = ["missing-class-docstring","missing-function-docstring"]
+[tool.pylint.basic]
+good-names = ["Session","db","id","q","t","i"]
+[tool.pylint.variables]
+ignored-argument-names = "^(actor|request|db|application|_.*)$"
+[tool.pytest.ini_options]
+testpaths = ["tests"]
