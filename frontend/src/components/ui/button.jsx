@@ -7,9 +7,9 @@ const variants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-white hover:bg-indigo-800 shadow-sm",
+        primary: "bg-primary text-white hover:bg-[#753b24] shadow-sm",
         secondary: "bg-white border border-slate-300 hover:bg-slate-50",
-        ghost: "text-primary hover:bg-indigo-50",
+        ghost: "text-primary hover:bg-[#f6ebe1]",
         danger: "bg-red-700 text-white hover:bg-red-800",
       },
     },
