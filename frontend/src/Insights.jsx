@@ -1,0 +1,427 @@
+import { lazy, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Layers,
+  Inbox,
+  MonitorCheck,
+  Wrench,
+  Download,
+  ArrowUpRight,
+  Plus,
+  Ticket,
+  ArrowRight,
+} from "lucide-react";
+import { useDesk, useData, useList } from "./hooks";
+import { label, date } from "./api";
+import { Button, Heading, Result, Toolbar, Field, Table, Pager } from "./UI";
+import { Device } from "./Inventory";
+import { TicketDetails, ticketColumns } from "./Tickets";
+
+const loadCharts = () => import("./features/reports/Charts");
+const Volume = lazy(() => loadCharts().then((m) => ({ default: m.Volume })));
+const Breakdown = lazy(() =>
+  loadCharts().then((m) => ({ default: m.Breakdown })),
+);
+function MetricCard({ name, value, icon: Icon, tone = "", to }) {
+  const content = (
+    <>
+      <span className={"tile " + tone}>
+        <Icon size={19} />
+      </span>
+      <div>
+        <small>{name}</small>
+        <strong>{value}</strong>
+      </div>
+    </>
+  );
+  return to ? (
+    <Link className="metric card" to={to}>
+      {content}
+      <ArrowUpRight size={16} className="ml-auto text-slate-400" />
+    </Link>
+  ) : (
+    <div className="metric card">{content}</div>
+  );
+}
+function Dashboard({ t, a }) {
+  const active = t.total - t.resolved;
+  return (
+    <>
+      <div className="metrics">
+        <MetricCard
+          name="Total assets"
+          value={a.total}
+          icon={Layers}
+          to="/assets"
+        />
+        <MetricCard
+          name="Assigned assets"
+          value={a.status.ASSIGNED || 0}
+          icon={MonitorCheck}
+          tone="green"
+          to="/assets?status=ASSIGNED"
+        />
+        <MetricCard
+          name="Active tickets"
+          value={active}
+          icon={Ticket}
+          tone="amber"
+          to="/tickets?active=true"
+        />
+        <MetricCard
+          name="Unassigned"
+          value={t.status.OPEN || 0}
+          icon={Inbox}
+          tone="red"
+          to="/tickets?status=OPEN"
+        />
+      </div>
+      <div className="analytics">
+        <Volume values={t.volume} />
+        <Breakdown title="Asset allocation" values={a.status} />
+      </div>
+      <div className="quick">
+        <Link to="/assets?status=AVAILABLE">
+          <MonitorCheck size={16} />
+          Available <b>{a.status.AVAILABLE || 0}</b>
+        </Link>
+        <Link to="/assets?status=UNDER_REPAIR">
+          <Wrench size={16} />
+          <span>In repair</span> <b>{a.status.UNDER_REPAIR || 0}</b>
+        </Link>
+        <Link to="/reports?kind=sla">
+          SLA breaches <b>{t.breached}</b>
+        </Link>
+      </div>
+    </>
+  );
+}
+function RecentActivity() {
+  const state = useData("/activity-logs?records=true&size=5");
+  return (
+    <section className="card mt-5">
+      <div className="bar p-5">
+        <h2>Recent activity</h2>
+        <Link className="link" to="/activity">
+          Activity history
+        </Link>
+      </div>
+      <Result state={state}>
+        {(d) =>
+          d.items.length ? (
+            d.items.map((a) => (
+              <div className="event" key={a.request}>
+                <b>{a.entity}</b>
+                <span>
+                  {label(a.action)} · {a.actor}
+                </span>
+                <small>{date(a.time)}</small>
+              </div>
+            ))
+          ) : (
+            <p className="p-5">No activity yet.</p>
+          )
+        }
+      </Result>
+    </section>
+  );
+}
+export function Home() {
+  const { me } = useDesk(),
+    admin = me.role === "ADMIN";
+  const assets = useData(admin ? null : "/assets?size=4"),
+    tickets = useData(
+      admin ? "/tickets?active=true&size=6" : "/tickets?recent=true&size=5",
+    );
+  const totals = useData(admin ? "/reports/tickets" : null),
+    inventory = useData(admin ? "/reports/assets" : null);
+  const [id, show] = useState(null);
+  return (
+    <>
+      <Heading
+        title={
+          admin ? "Operations overview" : "Hello, " + me.name.split(" ")[0]
+        }
+        sub={
+          admin
+            ? "Inventory, requests and service performance."
+            : "Your equipment and support requests in one place."
+        }
+      >
+        <Button asChild>
+          <Link to="/tickets?new=">
+            {admin ? (
+              <>
+                <Inbox size={16} />
+                New ticket
+              </>
+            ) : (
+              <>
+                <Plus size={16} />
+                Report a problem
+              </>
+            )}
+          </Link>
+        </Button>
+      </Heading>
+      {admin ? (
+        <Result state={totals}>
+          {(t) => (
+            <Result state={inventory}>
+              {(a) => <Dashboard t={t} a={a} />}
+            </Result>
+          )}
+        </Result>
+      ) : (
+        <section className="mb-8">
+          <div className="bar">
+            <h2>My equipment</h2>
+            <Link className="link" to="/assets">
+              View all
+            </Link>
+          </div>
+          <Result state={assets}>
+            {(d) =>
+              d.total ? (
+                <div className="gear">
+                  {d.items.map((a) => (
+                    <div key={a.id} className="card p-5">
+                      <Device item={a} />
+                      <div className="mt-5">
+                        <Link
+                          className="link text-sm inline-flex items-center gap-2"
+                          to={"/tickets?new=" + a.id}
+                        >
+                          Report a problem
+                          <ArrowRight size={15} />
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p>No equipment assigned yet.</p>
+              )
+            }
+          </Result>
+        </section>
+      )}
+      <section className="card">
+        <div className="bar p-5">
+          <h2>{admin ? "Priority queue" : "Recent tickets"}</h2>
+          <Link
+            className="link text-sm"
+            to={admin ? "/tickets?active=true" : "/tickets"}
+          >
+            View all
+          </Link>
+        </div>
+        <Result state={tickets}>
+          {(d) => (
+            <Table
+              columns={ticketColumns(show).filter(
+                (_, i) => i !== (admin ? 4 : 1),
+              )}
+              rows={d.items}
+            />
+          )}
+        </Result>
+      </section>
+      {admin && <RecentActivity />}
+      {!!id && <TicketDetails id={id} close={() => show(null)} />}
+    </>
+  );
+}
+export function Reports() {
+  const [kind, choose] = useState(
+      new URLSearchParams(location.search).get("kind") === "sla"
+        ? "sla"
+        : "tickets",
+    ),
+    [start, from] = useState(""),
+    [end, to] = useState("");
+  const params = new URLSearchParams();
+  if (start) params.set("start", start);
+  if (end) params.set("end", end);
+  const path = "/reports/" + kind + "?" + params;
+  const state = useData(path);
+  return (
+    <>
+      <Heading
+        title="Reports"
+        sub={
+          kind === "assets"
+            ? "Filter by purchase date. Status reflects current inventory."
+            : "Filter by creation date, inclusive · IST"
+        }
+      >
+        {state.data && (
+          <Button asChild>
+            <a href={"/api" + path + "&format=csv"} download>
+              <Download size={16} />
+              Export CSV
+            </a>
+          </Button>
+        )}
+      </Heading>
+      <div className="card toolbar mb-5">
+        <Field
+          title="Report"
+          value={kind}
+          onChange={(e) => choose(e.target.value)}
+          options={["tickets", "assets", "sla"].map((v) => ({
+            value: v,
+            label: v === "sla" ? "SLA" : label(v),
+          }))}
+        />
+        <Field
+          title="From"
+          type="date"
+          value={start}
+          onChange={(e) => from(e.target.value)}
+        />
+        <Field
+          title="Through"
+          type="date"
+          value={end}
+          onChange={(e) => to(e.target.value)}
+        />
+        <Button
+          variant="ghost"
+          onClick={() => {
+            to("");
+            from("");
+          }}
+        >
+          Reset dates
+        </Button>
+      </div>
+      <Result state={state}>
+        {(d) => (
+          <>
+            <div className="metrics">
+              <MetricCard name="Total" icon={Layers} value={d.total} />
+              {kind === "assets" ? (
+                <>
+                  <MetricCard
+                    name="Assigned"
+                    icon={MonitorCheck}
+                    value={d.status.ASSIGNED || 0}
+                  />
+                  <MetricCard
+                    name="Available"
+                    icon={Inbox}
+                    tone="green"
+                    value={d.status.AVAILABLE || 0}
+                  />
+                  <MetricCard
+                    name="In repair"
+                    icon={Wrench}
+                    tone="amber"
+                    value={d.status.UNDER_REPAIR || 0}
+                  />
+                </>
+              ) : (
+                <>
+                  <MetricCard
+                    name={kind === "sla" ? "Breached" : "Active"}
+                    icon={Inbox}
+                    tone="amber"
+                    value={kind === "sla" ? d.breached : d.total - d.resolved}
+                  />
+                  <MetricCard
+                    name="Resolved"
+                    icon={MonitorCheck}
+                    tone="green"
+                    value={d.resolved}
+                  />
+                  <MetricCard
+                    name="Average resolution"
+                    icon={Ticket}
+                    value={
+                      d.average_seconds == null
+                        ? "—"
+                        : Math.round(d.average_seconds / 60) + " min"
+                    }
+                  />
+                </>
+              )}
+            </div>
+            {kind === "assets" ? (
+              <div className="gear">
+                <Breakdown title="Asset allocation" values={d.status} />
+                <Breakdown title="Equipment type" values={d.types} />
+              </div>
+            ) : kind === "tickets" ? (
+              <>
+                <div className="analytics">
+                  <Volume values={d.volume} />
+                  <Breakdown title="Categories" values={d.category} />
+                </div>
+                <div className="gear">
+                  <Breakdown title="Priority" values={d.priority} />
+                  <Breakdown title="Ticket status" values={d.status} />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mb-4">
+                  Compliance covers resolved tickets. Open breaches are tracked
+                  separately. Average resolution includes closed tickets.
+                </p>
+                <div className="gear">
+                  <Breakdown
+                    title="SLA compliance"
+                    values={{
+                      MET: d.resolved - d.breached + d.overdue,
+                      BREACHED: d.breached - d.overdue,
+                    }}
+                  />
+                  <Breakdown
+                    title="Active requests"
+                    values={{
+                      WITHIN_TARGET: d.total - d.resolved - d.overdue,
+                      BREACHED: d.overdue,
+                    }}
+                  />
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </Result>
+    </>
+  );
+}
+export function ActivityLog() {
+  const { params, state, set } = useList("/activity-logs");
+  return (
+    <>
+      <Heading
+        title="Activity log"
+        sub="Recorded account, equipment and ticket changes."
+      />
+      <div className="card">
+        <Toolbar title="actor, event or reference" params={params} set={set} />
+        <Result state={state}>
+          {(d) => (
+            <>
+              <Table
+                rows={d.items}
+                filtered={!!params.size}
+                columns={[
+                  ["When", null, (a) => date(a.time)],
+                  ["Actor", "actor"],
+                  ["Event", null, (a) => label(a.action)],
+                  ["Reference", "entity"],
+                  ["Request", null, (a) => a.request.slice(0, 10)],
+                ]}
+              />
+              <Pager data={d} set={set} />
+            </>
+          )}
+        </Result>
+      </div>
+    </>
+  );
+}
