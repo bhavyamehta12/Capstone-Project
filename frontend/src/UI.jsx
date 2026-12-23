@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -89,7 +89,10 @@ export function Panel({ title, close, children, wide = false }) {
 }
 export function Form({ submit, action, children, confirmChange }) {
   const [review, reviewChange] = useState(null);
+  const submitting = useRef(false);
   async function send(data) {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
     try {
@@ -97,6 +100,7 @@ export function Form({ submit, action, children, confirmChange }) {
     } catch (e) {
       setError(e.message);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
