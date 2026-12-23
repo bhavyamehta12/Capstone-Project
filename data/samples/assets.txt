@@ -1,0 +1,3 @@
+LAP-1023,Laptop,Dell,Latitude 5440,AD-1023,2025-04-12
+MON-310,Monitor,LG,UltraFine,AD-310,2024-09-15
+LAP-1023,Laptop,Dell,Duplicate,AD-1023,2025-04-12
