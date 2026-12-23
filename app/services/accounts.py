@@ -113,10 +113,11 @@ def _ensure_profile(db, user, *, department="General", job_title="Staff", phone=
     return profile
 
 
+@admin_required
 @log_activity
-def register(db, actor, body):
+def create_user(db, actor, body):
     require(not person(db, body.email), "Account already exists", 409)
-    role = body.role if actor and actor.role == "ADMIN" else "EMPLOYEE"
+    role = body.role
     prefix = {"ADMIN": "ADM", "IT_SUPPORT": "IT", "EMPLOYEE": "EMP"}[role]
     number = db.scalar(text("SELECT nextval('employee_numbers')"))
     stamp = now()
@@ -156,7 +157,7 @@ def register(db, actor, body):
     )
     set_audit(
         db,
-        action="user_created" if actor else "user_registered",
+        action="user_created",
         entity_type="user",
         entity_id=user.id,
         entity=user.code,
@@ -164,10 +165,6 @@ def register(db, actor, body):
     )
     return public(user, profile)
 
-
-@admin_required
-def create_user(db, actor, body):
-    return register(db, actor, body)
 
 
 def authenticate(db, body, source):
