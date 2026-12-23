@@ -109,17 +109,17 @@ function RecentActivity() {
       <Result state={state}>
         {(d) =>
           d.items.length ? (
-            d.items.map((a) => (
-              <div className="event" key={a.request}>
-                <b>{a.entity}</b>
-                <span>
-                  {label(a.action)} · {a.actor}
-                </span>
-                <small>{date(a.time)}</small>
-              </div>
-            ))
+            <Table
+              rows={d.items}
+              columns={[
+                ["When", null, (a) => date(a.time)],
+                ["Actor", "actor"],
+                ["Event", null, (a) => label(a.action)],
+                ["Reference", "entity"],
+              ]}
+            />
           ) : (
-            <p className="p-5">No activity yet.</p>
+            <p className="p-5 text-center text-slate-500">No activity yet.</p>
           )
         }
       </Result>

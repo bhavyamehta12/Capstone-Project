@@ -282,14 +282,18 @@ function Details({ id, close, admin }) {
                   <>
                     <h2>Custody history</h2>
                     {a.history.length ? (
-                      a.history.map((h) => (
-                        <div key={h.start}>
-                          {h.employee}
-                          <small>
-                            {date(h.start)} → {h.end ? date(h.end) : "Present"}
-                          </small>
-                        </div>
-                      ))
+                      <Table
+                        rows={a.history}
+                        columns={[
+                          ["Employee", "employee"],
+                          ["Assigned", null, (h) => date(h.start)],
+                          [
+                            "Returned",
+                            null,
+                            (h) => (h.end ? date(h.end) : "Present"),
+                          ],
+                        ]}
+                      />
                     ) : (
                       <p>No previous assignments.</p>
                     )}

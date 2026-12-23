@@ -254,19 +254,27 @@ export function Team() {
   );
 }
 function Equipment({ user }) {
-  const state = useData("/assets?holder_id=" + user.id + "&size=5");
+  const state = useData("/assets?holder_id=" + user.id + "&size=12");
+  const columns = [
+    ["Tag", "tag"],
+    ["Type", null, (a) => a.kind],
+    ["Brand", "brand"],
+    ["Model", "model"],
+    ["Serial", "serial"],
+    ["Status", null, (a) => <Badge value={a.status} />],
+  ];
   return (
     <Result state={state}>
       {(d) => (
         <section className="summary">
           <h2>Assigned equipment · {d.total}</h2>
-          {d.items.map((a) => (
-            <p key={a.id}>
-              {a.tag} · {a.brand} {a.model}
-            </p>
-          ))}
+          {d.items.length ? (
+            <Table rows={d.items} columns={columns} />
+          ) : (
+            <p className="text-slate-500">No equipment assigned.</p>
+          )}
           {!!d.total && (
-            <Link className="link" to={"/assets?holder_id=" + user.id}>
+            <Link className="link mt-4 inline-block" to={"/assets?holder_id=" + user.id}>
               See in inventory
             </Link>
           )}

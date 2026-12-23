@@ -18,8 +18,10 @@ import { Button } from "@/components/ui/button";
 import { label } from "./api";
 import { useDesk } from "./hooks";
 export { Button };
-export function Badge({ value }) {
-  return <span className={"badge " + value}>{label(value)}</span>;
+export function Badge({ value, className = "" }) {
+  return (
+    <span className={"badge " + value + " " + className}>{label(value)}</span>
+  );
 }
 export function Heading({ title, sub, children }) {
   return (
@@ -181,7 +183,7 @@ function DataCell({ row, column, getValue }) {
   const render = column.columnDef.meta.render;
   return render ? render(row.original) : getValue();
 }
-export function Table({ columns, rows, filtered, sort }) {
+export function Table({ columns, rows, filtered, sort, rowActions, emptyMessage }) {
   const [params] = useSearchParams();
   const order = params.get("sort") || (sort ? "tag" : "");
   const direction = (key) =>
@@ -206,32 +208,30 @@ export function Table({ columns, rows, filtered, sort }) {
   });
   if (!rows.length)
     return (
-      <div className="p-10 text-center">
-        <Inbox className="mx-auto mb-3 text-slate-400" />
-        {filtered
-          ? "No matches. Try clearing your filters."
-          : "Nothing here yet."}
+      <div className="empty-state">
+        <Inbox className="mx-auto mb-4 text-slate-400" />
+        <p>{emptyMessage || (filtered ? "No matches. Try clearing your filters." : "Nothing here yet.")}</p>
       </div>
     );
   return (
     <div className="tablebox">
-      <table>
+      <table className="data-table">
         <thead>
           <tr>
             {table.getHeaderGroups()[0].headers.map((h, i) => (
-              <th key={h.id} aria-sort={direction(columns[i][1])}>
+              <th key={h.id} aria-sort={direction(columns[i][1])} scope="col">
                 {sort && columns[i][1] ? (
                   <button
-                    className="flex gap-1 items-center"
+                    className="sort-btn flex gap-1.5 items-center text-left"
                     onClick={() => sort(columns[i][1])}
                   >
                     {h.id}
                     {direction(columns[i][1]) === "ascending" ? (
-                      <ArrowUp size={14} />
+                      <ArrowUp size={13} className="sort-icon" />
                     ) : direction(columns[i][1]) ? (
-                      <ArrowDown size={14} />
+                      <ArrowDown size={13} className="sort-icon" />
                     ) : (
-                      <ArrowUpDown size={14} />
+                      <ArrowUpDown size={13} className="sort-icon sort-icon-neutral" />
                     )}
                   </button>
                 ) : (
@@ -239,16 +239,22 @@ export function Table({ columns, rows, filtered, sort }) {
                 )}
               </th>
             ))}
+            {rowActions && <th scope="col" className="actions-col" />}
           </tr>
         </thead>
         <tbody>
-          {table.getRowModel().rows.map((row) => (
-            <tr key={row.id}>
+          {table.getRowModel().rows.map((row, rowIdx) => (
+            <tr key={row.id} className={rowIdx % 2 === 0 ? "even" : "odd"}>
               {row.getVisibleCells().map((c) => (
                 <td key={c.id} data-label={c.column.id}>
                   {flexRender(c.column.columnDef.cell, c.getContext())}
                 </td>
               ))}
+              {rowActions && (
+                <td className="actions-cell">
+                  {rowActions(row.original)}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
