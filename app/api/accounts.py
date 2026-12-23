@@ -38,8 +38,9 @@ def admin(actor=Depends(principal)):
 
 
 @router.post("/auth/register", status_code=201, response_model=s.Identity)
-def register(body: s.Register, db=Depends(session)):
-    return write(db, None, service.register, body)
+def register(body: s.Register, actor=Depends(admin), db=Depends(session)):
+    employee = s.CreateUser(**body.model_dump(), role="EMPLOYEE")
+    return write(db, actor, service.create_user, employee)
 
 
 @router.post("/auth/login")
