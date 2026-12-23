@@ -12,8 +12,8 @@ import {
 } from "recharts";
 import { label } from "../../api";
 const colors = [
-  "#5246D8",
-  "#16805E",
+  "#995032",
+  "#5885a8",
   "#D69437",
   "#4272be",
   "#C3334F",
@@ -130,12 +130,12 @@ export function Volume({ values }) {
                 tickLine={false}
                 fontSize={12}
               />
-              <Tooltip cursor={{ fill: "#f5f4fc" }} />
+              <Tooltip cursor={{ fill: "#f8f3eb" }} />
               <Bar
                 dataKey="value"
                 name="Tickets"
                 maxBarSize={60}
-                fill="#5246D8"
+                fill="#995032"
                 radius={[5, 5, 0, 0]}
                 isAnimationActive={false}
               />
