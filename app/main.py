@@ -1,5 +1,6 @@
 """Single-worker AssetDesk HTTP entry point."""
 
+import asyncio
 import uuid
 from contextlib import asynccontextmanager
 
@@ -10,6 +11,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api import accounts, assets, health, live, notifications, reports, tickets
 from app.config import settings
+from app.services.sla_monitor import monitor_breaches
 from app.services.rules import target
 from app.utils.errors import DatabaseConnectionError, Problem
 from app.utils.logs import logger, request_id
@@ -24,8 +26,14 @@ async def lifespan(application):
         logger.critical("invalid_sla_configuration")
         raise
     logger.info("startup")
-    yield
-    logger.info("shutdown")
+    stop = asyncio.Event()
+    worker = asyncio.create_task(monitor_breaches(stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        await worker
+        logger.info("shutdown")
 
 
 app = FastAPI(
