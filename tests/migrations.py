@@ -31,9 +31,9 @@ with psycopg.connect(
             "PGOPTIONS": "-c search_path=" + schema,
         }
         for command, expected in [
-            ("upgrade head", 8),
+            ("upgrade head", 17),
             ("downgrade base", 1),
-            ("upgrade head", 8),
+            ("upgrade head", 17),
         ]:
             subprocess.run(
                 [sys.executable, "-m", "alembic", *command.split()], env=profile, check=True
@@ -48,3 +48,4 @@ with psycopg.connect(
         db.execute(
             psycopg.sql.SQL("DROP SCHEMA {} CASCADE").format(psycopg.sql.Identifier(schema))
         )
+
