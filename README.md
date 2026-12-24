@@ -194,7 +194,7 @@ Use `ws://127.0.0.1:5173/ws/events` locally or WSS behind TLS. The cookie and ex
 
 ## Security
 
-Only administrators can create accounts through Team. The legacy employee-registration API also requires an authenticated administrator. Native development startup stocks a demo workstation for each active account and seven spare devices. Argon2id hashes passwords. A revocable, expiring server-side session stores a digest, with an HttpOnly SameSite cookie, secure transport outside local use, CSRF checks, throttling and server-side object permissions. Admin-only global reports and custody changes are the default proposal for the §1/§3 ambiguity. Separate SUPPORT_ASSIGN and SUPPORT_REPORT options default false. They permit only narrow API access to assignment for active case reporters and assigned SLA reports respectively. They are not instructor-approved grants.
+Only administrators can create accounts through Team. The legacy registration endpoint returns 403 for every caller. Team creates accounts through the admin-only users endpoint. Native development startup stocks a demo workstation for each active account and seven spare devices. Argon2id hashes passwords. A revocable, expiring server-side session stores a digest, with an HttpOnly SameSite cookie, secure transport outside local use, CSRF checks, throttling and server-side object permissions. Admin-only global reports and custody changes are the default proposal for the §1/§3 ambiguity. Separate SUPPORT_ASSIGN and SUPPORT_REPORT options default false. They permit only narrow API access to assignment for active case reporters and assigned SLA reports respectively. They are not instructor-approved grants.
 
 Keep generated private credentials, session material, exports and logs out of Git. Timeouts, safe errors and request IDs protect operational diagnostics. Logs under `.local` use rotating files plus console output. The runtime classifier never sends text to external services. This local reference has not undergone a production security review.
 
@@ -254,3 +254,9 @@ Consider organization-managed identity, durable multi-worker event distribution,
 Administrators manage the entire inventory and can select their own equipment. Support sees personal equipment and equipment held by requesters on active cases assigned to that agent. Employees see only their own currently assigned equipment and tickets for which they are the requester, including tickets submitted by staff on their behalf. Equipment ownership never grants access to another person's tickets. The inventory visibility dropdown narrows server-authorized results. Administrators can assign equipment to any active account.
 
 The expanded blueprint additionally proposes separate Support Lead, Asset Manager, User Administrator and System Administrator responsibilities, database-managed permissions, support groups, internal notes and more extensive lifecycle and SLA policies. These exceed the current three-role implementation. Original capstone deliverables still open are listed in docs/COVERAGE.md.
+
+## Password recovery
+
+Use **Forgot password?** on the sign-in page. AssetDesk sends up to three recovery messages per active account in a rolling hour. Links expire after 15 minutes. A successful reset revokes all sessions and outstanding links.
+
+Native DEV and QA without SMTP write messages into the private, ignored `.local/dev-mail` and `.local/qa-mail` folders respectively. Open the latest message for your test account. Production delivery requires a TLS SMTP server. Set `SMTP_HOST`, `SMTP_PORT` (default 465), and `SMTP_FROM`. Set `SMTP_USER` and `SMTP_PASSWORD` when the server requires authentication.
