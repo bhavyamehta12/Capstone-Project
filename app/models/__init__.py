@@ -395,3 +395,12 @@ class Notification(Base):
     read_at = Column(DateTime(timezone=True))
     created_at = timestamp()
     __table_args__ = (Index("user_notifications", "user_id", "read_at", "id"),)
+
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+    id = key()
+    user_id = ref("users")
+    token_hash = Column(String(64), nullable=False, unique=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used_at = Column(DateTime(timezone=True))
+    created_at = timestamp()
