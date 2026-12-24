@@ -40,7 +40,7 @@ def test_escalation(client):
                 "role": "ADMIN",
             },
         ).status_code
-        == 422
+        == 403
     )
 
 
