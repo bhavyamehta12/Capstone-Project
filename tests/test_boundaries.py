@@ -31,11 +31,11 @@ def test_revoke_changes(client):
     from secrets import token_urlsafe
 
     account = {"email": uuid4().hex + "@example.org", "password": token_urlsafe(18)}
-    assert client.post("/auth/register", json={"name": "Example User", **account}).status_code == 401
+    assert client.post("/auth/register", json={"name": "Example User", **account}).status_code == 403
     login(client)
     assert client.post("/auth/register", json={"name": "Example User", **account}).status_code == 403
     login(client, "admin")
-    user = client.post("/auth/register", json={"name": "Example User", **account})
+    user = client.post("/users", json={"name": "Example User", "role": "EMPLOYEE", **account})
     assert user.status_code == 201 and user.json()["role"] == "EMPLOYEE"
     url = "/users/" + str(user.json()["id"])
     signed = client.post("/auth/login", json=account)
