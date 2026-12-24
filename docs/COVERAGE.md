@@ -158,3 +158,5 @@ The 11 individual rows sum to **105**. The supplied total is **100**. Keep the d
 ## Policy decisions
 
 The seven-milestone brief supersedes the numbered planning documents. The current implementation uses integer keys, stored asset state maintained in the custody transaction, server-side opaque sessions, embedded timelines, one worker, role-specific React routes and Cloudflare Status. The public registration role is fixed to EMPLOYEE. Only the owner or admin may close a resolved request. The proposed §1 versus §3 interpretation limits assignment and full reports to ADMIN by default. Scoped support flags remain off. The earlier holiday integration, UUID proposal and admin-only close were superseded. No learner assessment has changed.
+
+Phase 1 authentication evidence (2026-12-24): R01 deliberately returns 403 under the revised account-creation requirement. POST /users remains admin-only. See tests/test_auth_recovery.py for the recovery, session revocation and token expiry contracts.
