@@ -14,7 +14,7 @@ from sqlalchemy import select, text, update
 
 from app.config import settings
 from app.database.repositories import current, fetch, person
-from app.models import Custody, EmployeeProfile, Login, Ticket, User
+from app.models import PasswordResetToken, Custody, EmployeeProfile, Login, Ticket, User
 from app.services.core import write
 from app.utils.decorators import admin_required, log_activity, login_required, set_audit
 from app.utils.errors import require
@@ -86,6 +86,8 @@ def lookup(db, token, lock=False):
 
 
 def revoke(db, user):
+    db.execute(update(PasswordResetToken).where(PasswordResetToken.user_id == user.id,
+               PasswordResetToken.used_at.is_(None)).values(used_at=now()))
     db.execute(update(Login).where(Login.user_id == user.id).values(revoked=True))
 
 
@@ -182,7 +184,7 @@ def authenticate(db, body, source):
         )
         marker = (start, email, source)
         attempts.append(marker)
-    user = person(db, email)
+    user = db.scalar(select(User).where(User.email == email).with_for_update(read=True))
     valid = matches(user.password_hash if user else dummy, body.password.get_secret_value())
     require(valid and user and user.active, "Email or password is incorrect", 401)
     with gate:
