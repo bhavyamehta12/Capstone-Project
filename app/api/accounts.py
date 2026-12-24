@@ -2,7 +2,8 @@
 
 import hmac
 
-from fastapi import APIRouter, Depends, Request, Response
+from app.services import recovery
+from fastapi import BackgroundTasks, APIRouter, Depends, Request, Response
 from sqlalchemy import select
 
 from app import schemas as s
@@ -37,10 +38,22 @@ def admin(actor=Depends(principal)):
     return actor
 
 
-@router.post("/auth/register", status_code=201, response_model=s.Identity)
-def register(body: s.Register, actor=Depends(admin), db=Depends(session)):
-    employee = s.CreateUser(**body.model_dump(), role="EMPLOYEE")
-    return write(db, actor, service.create_user, employee)
+@router.post("/auth/register", status_code=403)
+def register():
+    require(False, "Account creation is managed by your administrator", 403)
+
+
+@router.post("/auth/forgot-password", status_code=202)
+def forgot_password(body: s.ForgotPassword, tasks: BackgroundTasks, db=Depends(session)):
+    token = recovery.issue(db, body.email)
+    if token:
+        tasks.add_task(recovery.send_recovery, body.email, token)
+    return {"message": "If your account is eligible, a reset link will be sent."}
+
+
+@router.post("/auth/reset-password", status_code=204)
+def reset_password_from_link(body: s.ResetPassword, db=Depends(session)):
+    recovery.reset(db, body)
 
 
 @router.post("/auth/login")
