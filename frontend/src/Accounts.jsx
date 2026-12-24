@@ -93,6 +93,7 @@ export function Login({ signed }) {
               </button>
             </div>
           </Form>
+          <Link className="link inline-block mt-4" to="/forgot-password">Forgot password?</Link>
 
         </div>
       </section>
