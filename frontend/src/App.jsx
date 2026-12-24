@@ -14,6 +14,8 @@ import Tickets from "./Tickets";
 import { Ticket } from "lucide-react";
 import { useLive } from "./live";
 import Inventory from "./Inventory";
+import ForgotPassword from "./ForgotPassword";
+import ResetPassword from "./ResetPassword";
 import {
   Laptop,
   Users,
@@ -95,6 +97,8 @@ export default function App() {
         Opening workspace…
       </p>
     );
+  if (location.pathname === "/forgot-password") return <ForgotPassword />;
+  if (location.pathname === "/reset-password") return <ResetPassword />;
   if (!me) return <Login signed={signed} />;
   const admin = me.role === "ADMIN";
   const support = me.role === "IT_SUPPORT";
