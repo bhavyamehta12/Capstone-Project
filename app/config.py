@@ -19,6 +19,11 @@ class Settings(BaseModel):
     DB_USER: str
     DB_PASSWORD: SecretStr = Field(min_length=16)
     SECRET_KEY: SecretStr = Field(min_length=32)
+    SMTP_HOST: str = ''
+    SMTP_PORT: int = Field(465, gt=0, lt=65536)
+    SMTP_FROM: str = ''
+    SMTP_USER: str = ''
+    SMTP_PASSWORD: SecretStr = SecretStr('')
     ORIGIN: str
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     SESSION_MINUTES: int = Field(480, gt=0, le=1440)
