@@ -43,3 +43,9 @@ Baseline passed 60 backend and 5 frontend tests. The revised version passed 65 b
 ## Open work
 
 Next task is to complete an interactive IDE review when VS Code finishes updating. SonarQube for IDE 6.5.0 installed under `.local/review-extensions`. Two isolated launch attempts ended with “Code is currently being updated.” No scan or findings claimed. Manual assistive-technology testing, production operation and large-scale performance measurements remain unverified. GitHub publication requires explicit authorization. The [editable slides](PRESENTATION.md) and [demo script](DEMO.md) are prepared. Live presentation delivery is pending.
+
+## Account recovery, 2026-12-24
+
+- Implemented Phase 1 public recovery, single-use tokens, password change and session revocation. The retained registration route always returns 403.
+- PostgreSQL QA suite: 74 passed. Migration 007 upgraded, downgraded and re-upgraded in a disposable schema. Browser QA verified mailbox delivery, reset and fresh sign-in. ESLint, six frontend tests and the Vite build passed.
+- External SMTP delivery and Phase 2 invitations remain unverified.
