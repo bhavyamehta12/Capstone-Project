@@ -107,3 +107,12 @@ class Identity(BaseModel):
     phone: str | None = None
     location: str | None = None
     joined_date: date | None = None
+
+class ForgotPassword(Input):
+    email: EmailStr
+
+
+class ResetPassword(Input):
+    token: SecretStr = Field(min_length=43, max_length=128)
+    password: Password
+    confirm_password: Password
