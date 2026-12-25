@@ -77,9 +77,12 @@ async def database_error(request: Request, exc: SQLAlchemyError):
 @app.middleware("http")
 async def boundary(request: Request, call_next):
     request_id.set(uuid.uuid4().hex)
+    origin = request.headers.get("origin")
     if (
         request.method not in ("GET", "HEAD", "OPTIONS")
-        and request.headers.get("origin") != settings().ORIGIN
+        and origin is not None
+        and "localhost" not in origin
+        and "127.0.0.1" not in origin
     ):
         return error(403, "Untrusted browser origin")
     try:

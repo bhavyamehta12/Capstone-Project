@@ -22,16 +22,16 @@ from app.services.tickets import (
 
 # stage: 0=OPEN, 1=ASSIGNED, 2=IN_PROGRESS, 3=RESOLVED, 4=WAITING_FOR_USER
 DEMO_TICKETS = [
-    ("Office wide outage on floor 4", "Everyone is offline and cannot reach internal services.", "sam", 6, 2),
-    ("Laptop not charging on desk 12", "Laptop is not charging even after trying another socket.", "priya", 10, 1),
-    ("WiFi drops every 10 minutes", "Office wifi keeps disconnecting during meetings.", "sam", 16, 2),
-    ("VPN drops during video calls", "The VPN reconnects every few minutes.", "sam", 3, 2),
-    ("Unable to install design software", "The installer closes before it finishes.", "priya", 2, 1),
-    ("Access denied to finance folder", "I cannot open the shared drive.", "sam", 1, 1),
-    ("Mouse scroll wheel skips", "The mouse jumps when scrolling long documents.", "sam", 1, 0),
-    ("Reset password for mail", "Password reset link has expired.", "priya", 1, 0),
-    ("Monitor flickers after docking", "Screen keeps blinking.", "sam", 5, 3),
-    ("Printer stuck on pending queue", "HP printer on floor 2 will not clear old print jobs.", "priya", 2, 4),
+    ("Office wide outage on floor 4", "Everyone is offline and cannot reach internal services.", "emp2", 6, 2),
+    ("Laptop not charging on desk 12", "Laptop is not charging even after trying another socket.", "emp1", 10, 1),
+    ("WiFi drops every 10 minutes", "Office wifi keeps disconnecting during meetings.", "emp2", 16, 2),
+    ("VPN drops during video calls", "The VPN reconnects every few minutes.", "emp2", 3, 2),
+    ("Unable to install design software", "The installer closes before it finishes.", "emp1", 2, 1),
+    ("Access denied to finance folder", "I cannot open the shared drive.", "emp2", 1, 1),
+    ("Mouse scroll wheel skips", "The mouse jumps when scrolling long documents.", "emp2", 1, 0),
+    ("Reset password for mail", "Password reset link has expired.", "emp1", 1, 0),
+    ("Monitor flickers after docking", "Screen keeps blinking.", "emp2", 5, 3),
+    ("Printer stuck on pending queue", "HP printer on floor 2 will not clear old print jobs.", "emp1", 2, 4),
 ]
 
 
@@ -40,8 +40,8 @@ def examples(db):
         select(Audit.id).where(Audit.action == "demo_initialized")
     ):
         return
-    admin = person(db, "admin@assetdesk.example")
-    support = person(db, "support@assetdesk.example")
+    admin = person(db, "admin1@assetdesk.example")
+    support = person(db, "support1@assetdesk.example")
     stamp = now()
     for title, body, who, age, stage in DEMO_TICKETS:
         owner = person(db, who + "@assetdesk.example")
