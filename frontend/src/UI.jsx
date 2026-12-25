@@ -1,13 +1,16 @@
 import { useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  ArrowUpRight,
   Search,
   X,
   Inbox,
+  AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import {
   flexRender,
@@ -21,23 +24,24 @@ export { Button };
 export function Badge({ value }) {
   return <span className={"badge " + value}>{label(value)}</span>;
 }
-export function Heading({ title, sub, children }) {
+export function Heading({ title, sub, eyebrow, children }) {
   return (
     <header className="heading">
       <div>
+        {eyebrow && <small className="eyebrow">{eyebrow}</small>}
         <h1>{title}</h1>
-        <p>{sub}</p>
+        {sub && <p>{sub}</p>}
       </div>
       {children}
     </header>
   );
 }
-export function Field({ title, options, area, ...props }) {
+export function Field({ title, options, area, hint, invalid, ...props }) {
   return (
     <label>
       {title}
       {options ? (
-        <select aria-label={title} {...props}>
+        <select aria-label={title} aria-invalid={invalid || undefined} {...props}>
           {options.map((o) => (
             <option key={o.value ?? o} value={o.value ?? o}>
               {o.label ?? label(o)}
@@ -45,10 +49,12 @@ export function Field({ title, options, area, ...props }) {
           ))}
         </select>
       ) : area ? (
-        <textarea rows="4" {...props} />
+        <textarea rows="4" aria-invalid={invalid || undefined} {...props} />
       ) : (
-        <input {...props} />
+        <input aria-invalid={invalid || undefined} {...props} />
       )}
+      {hint && <span className="field-hint">{hint}</span>}
+      {invalid && <span className="field-error" role="alert">{invalid}</span>}
     </label>
   );
 }
@@ -167,19 +173,78 @@ export function Result({ state, children }) {
   const { refresh } = useDesk();
   if (state.error)
     return (
-      <div className="card p-6" data-fetch-error>
-        <p role="alert">{state.error.message}</p>
-        <Button onClick={() => refresh()}>Retry</Button>
+      <div className="error-state" data-fetch-error>
+        <p role="alert" className="flex items-center gap-2 font-semibold">
+          <AlertTriangle size={18} /> {state.error.message}
+        </p>
+        <Button onClick={() => refresh()}>
+          <Loader2 size={15} /> Retry
+        </Button>
       </div>
     );
   if (!state.data)
     return (
-      <div className="card p-6 animate-pulse" role="status">
+      <div className="loading-state" role="status">
         <span className="sr-only">Loading…</span>
-        <div className="skeleton" />
+        <span className="spinner" aria-hidden="true" />
       </div>
     );
   return children(state.data);
+}
+export function Stat({ label, value, hint, icon: Icon, tone = "", to }) {
+  const content = (
+    <>
+      <span className={"tile stat-side " + tone}>
+        {Icon && <Icon size={20} />}
+      </span>
+      <span className="stat-body">
+        <span className="stat-label">{label}</span>
+        <span className="stat-value">{value}</span>
+        {hint && <span className="stat-hint">{hint}</span>}
+      </span>
+      {to && (
+        <ArrowUpRight size={16} className="mt-1 text-slate-400" aria-hidden="true" />
+      )}
+    </>
+  );
+  const className = "card stat " + (tone ? "stat--" + tone : "");
+  return to ? (
+    <Link className="stat-link" to={to}>
+      <div className={className}>{content}</div>
+    </Link>
+  ) : (
+    <div className={className}>{content}</div>
+  );
+}
+export function EmptyState({ title, text, action, icon: Icon = Inbox }) {
+  return (
+    <div className="empty-state">
+      <span className="empty-icon">
+        <Icon size={24} />
+      </span>
+      <span className="empty-title">{title}</span>
+      {text && <span className="empty-text">{text}</span>}
+      {action}
+    </div>
+  );
+}
+export function ErrorState({ message, onRetry }) {
+  return (
+    <div className="error-state" role="alert">
+      <p className="flex items-center gap-2 font-semibold">
+        <AlertTriangle size={18} /> {message}
+      </p>
+      {onRetry && <Button onClick={onRetry}>Retry</Button>}
+    </div>
+  );
+}
+export function LoadingState({ label = "Loading…" }) {
+  return (
+    <div className="loading-state" role="status">
+      <span className="sr-only">{label}</span>
+      <span className="spinner" aria-hidden="true" />
+    </div>
+  );
 }
 function DataCell({ row, column, getValue }) {
   const render = column.columnDef.meta.render;

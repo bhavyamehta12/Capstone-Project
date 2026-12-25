@@ -13,7 +13,6 @@ from app.models import Ticket, User
 from app.services import tickets as svc
 from app.services.accounts import now
 from app.services.core import write
-from app.services.rules import sla
 from app.utils.errors import require
 
 router = APIRouter()
@@ -44,26 +43,7 @@ def filtered(actor, clock, status="", priority="", q="", overdue=False):
 @router.get("/tickets/sla-summary")
 def sla_summary(actor=Depends(principal), db=Depends(session), clock=Depends(now)):
     require(actor.role in ("ADMIN", "IT_SUPPORT"))
-    active = db.scalars(
-        svc.scope(actor).where(Ticket.status.in_(svc.ACTIVE_STATUSES))
-    ).all()
-    breached = 0
-    warning = 0
-    within_target = 0
-    for item in active:
-        m = sla(item, clock)
-        if m["breached"]:
-            breached += 1
-        elif m["warning"]:
-            warning += 1
-        else:
-            within_target += 1
-    return {
-        "active": len(active),
-        "breached": breached,
-        "warning": warning,
-        "within_target": within_target,
-    }
+    return svc.sla_summary(db, actor, clock)
 
 
 @router.get("/tickets")

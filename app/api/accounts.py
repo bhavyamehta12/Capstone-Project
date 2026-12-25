@@ -38,6 +38,11 @@ def admin(actor=Depends(principal)):
     return actor
 
 
+def directory_record_admin(actor=Depends(principal)):
+    require(actor.role == "ADMIN", "Record not found", 404)
+    return actor
+
+
 @router.post("/auth/register", status_code=403)
 def register():
     require(False, "Account creation is managed by your administrator", 403)
@@ -45,15 +50,24 @@ def register():
 
 @router.post("/auth/forgot-password", status_code=202)
 def forgot_password(body: s.ForgotPassword, tasks: BackgroundTasks, db=Depends(session)):
-    token = recovery.issue(db, body.email)
-    if token:
-        tasks.add_task(recovery.send_recovery, body.email, token)
-    return {"message": "If your account is eligible, a reset link will be sent."}
+    code = recovery.issue(db, body.email)
+    if code:
+        tasks.add_task(recovery.send_recovery, body.email, "Your AssetDesk recovery code",
+                       f"Your verification code is {code}. It expires in 15 minutes.")
+    return {"message": "If your account is eligible, a verification code will be sent."}
+
+
+@router.post("/auth/verify-recovery-code")
+def verify_recovery_code(body: s.VerifyRecoveryCode, db=Depends(session)):
+    return {"token": recovery.verify(db, body.email, body.code)}
 
 
 @router.post("/auth/reset-password", status_code=204)
-def reset_password_from_link(body: s.ResetPassword, db=Depends(session)):
-    recovery.reset(db, body)
+def reset_password_from_code(body: s.ResetPassword, tasks: BackgroundTasks, db=Depends(session)):
+    email = recovery.reset(db, body)
+    tasks.add_task(recovery.send_recovery, email, "Your AssetDesk password was changed",
+                   "Your password has been changed and existing sessions were signed out. "
+                   "Contact your administrator if you did not make this change.")
 
 
 @router.post("/auth/login")
@@ -130,24 +144,24 @@ def create(body: s.CreateUser, db=Depends(session), actor=Depends(admin)):
 
 
 @router.get("/users/{user_id}", response_model=s.Identity)
-def detail(user_id: int, db=Depends(session), actor=Depends(admin)):
+def detail(user_id: int, db=Depends(session), actor=Depends(directory_record_admin)):
     u = fetch(db, User, user_id)
     return service.public(u, service.get_profile(db, u.id))
 
 
 @router.put("/users/{user_id}", response_model=s.Identity)
-def update(user_id: int, body: s.EditUser, db=Depends(session), actor=Depends(admin)):
+def update(user_id: int, body: s.EditUser, db=Depends(session), actor=Depends(directory_record_admin)):
     return write(db, actor, service.manage, user_id, body, body.version)
 
 
 @router.delete("/users/{user_id}", status_code=204)
-def deactivate(user_id: int, version: int, db=Depends(session), actor=Depends(admin)):
+def deactivate(user_id: int, version: int, db=Depends(session), actor=Depends(directory_record_admin)):
     write(db, actor, service.manage, user_id, None, version)
 
 
 @router.post("/users/{user_id}/reset-password")
 def reset_password(
-    user_id: int, body: s.ResetPassword, db=Depends(session), actor=Depends(admin)
+    user_id: int, body: s.AdminResetPassword, db=Depends(session), actor=Depends(directory_record_admin)
 ):
     return write(db, actor, service.reset_password, user_id, body)
 
@@ -186,14 +200,14 @@ def employees(
 
 
 @router.get("/employees/{user_id}", response_model=s.Identity)
-def employee_detail(user_id: int, db=Depends(session), actor=Depends(admin)):
+def employee_detail(user_id: int, db=Depends(session), actor=Depends(directory_record_admin)):
     u = fetch(db, User, user_id)
     return service.public(u, service.get_profile(db, u.id))
 
 
 @router.patch("/employees/{user_id}", response_model=s.Identity)
 def update_employee(
-    user_id: int, body: s.EmployeeUpdate, db=Depends(session), actor=Depends(admin)
+    user_id: int, body: s.EmployeeUpdate, db=Depends(session), actor=Depends(directory_record_admin)
 ):
     return write(db, actor, service.edit_employee_profile, user_id, body)
 

@@ -14,6 +14,7 @@ await run(async (b) => {
   await p.keyboard.press("Escape");
   await p.getByRole("dialog").waitFor({ state: "hidden" });
   await p.locator("nav a[href='/team']").click();
+  await p.getByLabel(/Search team/).fill("Priya");
   await p
     .locator("tbody button.link")
     .filter({ hasText: "Priya Sharma" })

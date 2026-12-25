@@ -69,12 +69,12 @@ def test_csrf(client):
 
 def test_scoped(client):
     login(client, "sam")
-    assert client.get("/users/1").status_code == 403
+    assert client.get("/users/1").status_code == 404
     assert (
         client.put(
             "/users/1", json={"name": "Test", "role": "ADMIN", "active": True, "version": 1}
         ).status_code
-        == 403
+        == 404
     )
 
 

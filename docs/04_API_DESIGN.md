@@ -2,6 +2,33 @@
 
 **Contract proposal** · FastAPI paths below are relative to the backend root. The browser uses the same-origin `/api` proxy for REST. A = ADMIN, S = SUPPORT, E = EMPLOYEE. “Scoped” means all for A, assigned cases and relevant assets for S, own cases and current assets for E. [Authorization rules](06_SECURITY_DESIGN.md) apply before filtering, counting or returning data.
 
+## Implemented permission matrix
+
+FastAPI resolves the identity from the session. Services scope database reads, writes and WebSocket events. React uses the role to present available actions.
+
+| Capability | Employee | IT Support | Admin |
+|---|---|---|---|
+| Read inventory and current device details | Currently held devices | Currently held devices or devices on active assigned tickets | All |
+| Read custody history | Own rows for visible devices | No | All |
+| Read maintenance | Visible devices, without vendor or cost | Same | All fields |
+| Record maintenance | No | Active assigned-ticket device only | Yes |
+| Manage inventory and custody | No | No | Yes |
+| Request equipment / decide requests | Submit and read own | Submit and read own | Read and decide all |
+| Read tickets | Own requester ID | Assigned, requested, or originally submitted on behalf of an employee | All |
+| Create tickets | Self | Self or delegated employee | Self or delegated employee |
+| Comment or attach files | Public, scoped tickets | Public or internal, scoped tickets | Public or internal |
+| Assign, reprioritize or cancel tickets | No | No | Yes |
+| Start work, request information, escalate or resolve | No | Assigned engineer only | No |
+| Confirm closure | Requester of resolved ticket | Same requester rule | Same requester rule or force-close with reason |
+| Reopen | Own resolved ticket | No | Closed ticket |
+| Read SLA summary | No | Scoped | All |
+| Manage accounts and settings, view global reports and audit logs | No | No | Yes |
+| Notifications / session actions | Own | Own | Own |
+
+An assigned ticket grants device access during ASSIGNED, IN_PROGRESS, WAITING_FOR_USER and REOPENED. Resolution, closure, cancellation or reassignment ends that grant. Another qualifying ticket or current personal custody independently preserves access. The historical ticket retains its asset reference. Embedded current equipment details follow inventory visibility.
+
+Missing and out-of-scope objects return 404. A forbidden collection operation or disallowed action on a visible object returns 403. Session and origin checks run before object access. WebSockets require an authenticated session and the configured Origin; delivery rechecks current scope.
+
 ## Conventions
 
 - Use JSON and Pydantic schemas with explicit allowed fields. Reject unknown input and trim text. Return UUIDs, display codes, UTC ISO 8601 times and integer resource versions. Never return credential fields.
@@ -16,7 +43,7 @@ Each row is one method and path. The 26 operations include four authentication, 
 
 | ID | Operation | Access | Input and result |
 |---|---|---|---|
-| R01 | `POST /auth/register` | Public | Name, email and password. Create an employee only, generate its code and return safe identity, 201. |
+| R01 | `POST /auth/register` | Disabled | Always returns 403. Administrators create staff accounts through POST /users. |
 | R02 | `POST /auth/login` | Public | Email and password. Set fresh session cookie and return profile and CSRF token. |
 | R03 | `GET /auth/me` | A S E | Current safe profile, role, time zone and CSRF token. Disable caching. |
 | R04 | `POST /auth/logout` | A S E | Revoke session, disconnect its sockets and clear cookie, 204. |

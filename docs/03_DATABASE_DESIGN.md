@@ -100,7 +100,7 @@ Ticket category, priority and state use named CHECK constraints for the [allowed
 | Current custody | Partial unique index on asset ID where returned time is null, partial employee index for active rows |
 | Custody timeline | Asset ID and descending assigned time |
 | Personal tickets and support queue | Creator plus created time, assignee plus status and created time |
-| Admin SLA and routing | Status, priority and created time. Bound date ranges and confirm plans against representative data. |
+| Admin SLA and routing | Status, priority and created time. Revision `008_query_performance.py` adds composite indexes for these scopes and for active custody, asset requests and audit actors. Bound date ranges and confirm plans against representative data. |
 | History and audit | Ticket and sequence, actor and occurred time, entity type and ID and occurred time |
 
 ## Transaction policy and ACID

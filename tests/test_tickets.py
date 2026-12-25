@@ -71,7 +71,7 @@ def test_priya(client):
     assert client.get("/tickets?q=" + ticket["code"]).json()["total"] == 0
     assert (
         client.post("/tickets", json=dict(**story, asset_id=ticket["asset_id"])).status_code
-        == 422
+        == 404
     )
     assert client.post("/tickets", json={"title": "  ", "description": "x"}).status_code == 422
 

@@ -1,4 +1,4 @@
-﻿"""Fill the local development roster to the requested role totals."""
+"""Fill the local development roster to the requested role totals."""
 import json
 import secrets
 from pathlib import Path
@@ -11,20 +11,27 @@ from app.services import assets
 from app.services.accounts import hasher
 
 TARGETS = {"EMPLOYEE": 50, "IT_SUPPORT": 10, "ADMIN": 2}
-FIRST = "Aditi Aman Anika Dev Diya Isha Kiran Neel Riya Tara".split()
-LAST = "Shah Roy Menon Bose Mehta Iyer Malik Sethi".split()
+FIRST = [
+    "Aarav", "Kavya", "Rohan", "Sneha", "Vikram", "Neha", "Siddharth", "Pooja",
+    "Karthik", "Meera", "Pranav", "Divya", "Nikhil", "Ananya", "Harsh", "Tanvi",
+    "Aditya", "Ritika", "Suresh", "Nandini",
+]
+LAST = [
+    "Patel", "Kulkarni", "Nair", "Joshi", "Deshmukh", "Verma", "Reddy", "Gupta",
+    "Chopra", "Iyer", "Bhat", "Saxena", "Trivedi", "Kapoor", "Menon", "Rao",
+]
 
 
 WORKSTATIONS = [
-    ("Laptop", "Dell", "Latitude 5450"),
-    ("Laptop", "Lenovo", "ThinkPad T14 Gen 5"),
-    ("Laptop", "HP", "EliteBook 840 G11"),
-    ("Desktop", "Dell", "OptiPlex 7020"),
+    ("Laptop", "Apple", "MacBook Pro 14 M3"),
+    ("Laptop", "Lenovo", "ThinkPad X1 Carbon Gen 12"),
+    ("Laptop", "HP", "ZBook Firefly 14 G11"),
+    ("Desktop", "Dell", "Precision 3680 Tower"),
 ]
 SPARES = WORKSTATIONS + [
-    ("Monitor", "Dell", "UltraSharp U2724D"),
-    ("Keyboard", "Logitech", "MX Keys S"),
-    ("Mouse", "Logitech", "MX Anywhere 3S"),
+    ("Monitor", "Samsung", "ViewFinity S8 27"),
+    ("Keyboard", "Keychron", "K2 Pro Mechanical"),
+    ("Mouse", "Logitech", "MX Master 3S"),
 ]
 
 
@@ -63,19 +70,32 @@ def populate():
         for role, target in TARGETS.items():
             count = db.scalar(select(func.count(User.id)).where(User.role == role))
             for i in range(count + 1, target + 1):
-                prefix = {"EMPLOYEE":"emp","IT_SUPPORT":"it","ADMIN":"adm"}[role]
+                prefix = {"EMPLOYEE": "emp", "IT_SUPPORT": "it", "ADMIN": "adm"}[role]
                 code = f"DEMO-{prefix.upper()}-{i:03}"
                 email = f"{prefix}.{i:03}@assetdesk.example"
-                password = accounts.setdefault(email,secrets.token_urlsafe(24))
-                name = FIRST[(i-1)%len(FIRST)]+" "+LAST[((i-1)//len(FIRST)+list(TARGETS).index(role)*3)%len(LAST)]
-                user = User(code=code,email=email,name=name,role=role,password_hash=hasher.hash(password))
+                password = accounts.setdefault(email, secrets.token_urlsafe(24))
+                role_offset = list(TARGETS).index(role) * 5
+                name = (
+                    FIRST[(i - 1 + role_offset) % len(FIRST)]
+                    + " "
+                    + LAST[(i * 3 + role_offset) % len(LAST)]
+                )
+                user = User(
+                    code=code, email=email, name=name, role=role,
+                    password_hash=hasher.hash(password),
+                )
                 db.add(user)
                 db.flush()
-                db.add(EmployeeProfile(user_id=user.id,employee_code=code,department="IT" if role!="EMPLOYEE" else "Operations",job_title=role.replace("_"," ").title()))
+                db.add(EmployeeProfile(
+                    user_id=user.id,
+                    employee_code=code,
+                    department="IT" if role != "EMPLOYEE" else "Operations",
+                    job_title=role.replace("_", " ").title(),
+                ))
         db.flush()
         stock_equipment(db)
         temp = path.with_suffix(".tmp")
-        temp.write_text(json.dumps(accounts,indent=2))
+        temp.write_text(json.dumps(accounts, indent=2))
         temp.replace(path)
 
 

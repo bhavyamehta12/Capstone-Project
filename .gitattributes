@@ -1,0 +1,2 @@
+app/models/__init__.py text eol=lf
+app/services/recovery.py text eol=lf

@@ -648,7 +648,11 @@ def _serialize_request(db, req):
 @log_activity
 def create_asset_request(db, actor, asset_id, body):
     require(actor.role in ("EMPLOYEE", "IT_SUPPORT"))
-    item = fetch(db, Device, asset_id, lock=True)
+    candidates = select(Device) if body.request_type == "NEW" else visible(db, actor)
+    if body.request_type == "NEW":
+        candidates = candidates.where(Device.status == "AVAILABLE", Device.archived_at.is_(None))
+    item = db.scalar(candidates.where(Device.id == asset_id).with_for_update())
+    require(item, "Asset not found", 404)
     row = held(db, item)
     if body.request_type == "NEW":
         require(item.status == "AVAILABLE" and not item.archived_at and not row, "Equipment unavailable", 409)
@@ -757,26 +761,15 @@ def list_maintenance(db, actor, asset_id):
 @log_activity
 def add_maintenance(db, actor, asset_id, body):
     require(actor.role in ("ADMIN", "IT_SUPPORT"))
-    device = fetch(db, Device, asset_id, lock=True)
+    devices = visible(db, actor).where(Device.id == asset_id)
+    device = db.scalar(devices.with_for_update())
+    require(device, "Asset not found", 404)
+    tickets = select(Ticket).where(Ticket.asset_id == asset_id)
     if actor.role == "IT_SUPPORT":
-        require(
-            db.scalar(
-                select(Ticket.id).where(
-                    Ticket.asset_id == device.id,
-                    Ticket.assigned_to == actor.id,
-                    Ticket.status.in_(
-                        ("ASSIGNED", "IN_PROGRESS", "WAITING_FOR_USER", "REOPENED")
-                    ),
-                )
-            ),
-            "You can only add maintenance findings for assets on your active assigned tickets",
-            403,
-        )
+        tickets = active_support_tickets(actor).where(Ticket.asset_id == asset_id)
+        require(db.scalar(tickets.limit(1)), "An active assigned ticket is required", 403)
     if body.ticket_id is not None:
-        ticket = fetch(db, Ticket, body.ticket_id)
-        require(ticket.asset_id == device.id, "Ticket is not linked to this asset", 422)
-        if actor.role == "IT_SUPPORT":
-            require(ticket.assigned_to == actor.id, "Ticket is not assigned to you", 403)
+        require(db.scalar(tickets.where(Ticket.id == body.ticket_id)), "Ticket not found", 404)
     stamp = now()
     record = AssetMaintenance(
         asset_id=device.id,
@@ -819,17 +812,21 @@ def add_maintenance(db, actor, asset_id, body):
     )
 
 
+def active_support_tickets(actor):
+    return select(Ticket).where(
+        Ticket.assigned_to == actor.id,
+        Ticket.status.in_(("ASSIGNED", "IN_PROGRESS", "WAITING_FOR_USER", "REOPENED")),
+    )
+
+
 def visible(db, actor):
     stmt = select(Device)
     if actor.role == "ADMIN":
         return stmt
-    if actor.role == "EMPLOYEE":
-        holders = select(Custody.asset_id).where(
-            Custody.returned_at.is_(None), Custody.employee_id == actor.id
-        )
-        return stmt.where(Device.id.in_(holders))
-    # IT_SUPPORT sees only assets explicitly linked to tickets assigned to them.
-    linked = select(Ticket.asset_id).where(
-        Ticket.assigned_to == actor.id, Ticket.asset_id.is_not(None)
+    held_ids = select(Custody.asset_id).where(
+        Custody.employee_id == actor.id, Custody.returned_at.is_(None)
     )
-    return stmt.where(Device.id.in_(linked) | Device.id.in_(select(Custody.asset_id).where(Custody.employee_id == actor.id, Custody.returned_at.is_(None))))
+    if actor.role == "EMPLOYEE":
+        return stmt.where(Device.id.in_(held_ids))
+    linked_ids = active_support_tickets(actor).with_only_columns(Ticket.asset_id)
+    return stmt.where(Device.id.in_(held_ids) | Device.id.in_(linked_ids))

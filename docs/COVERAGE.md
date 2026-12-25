@@ -18,9 +18,9 @@ This ledger reflects implementation rather than M0 proposals. Evidence refers to
 | §10 Decorators | app/utils/decorators.py and app/services/core.py • test_rollback, test_logout |
 | §11 Exception Handling | app/utils/errors.py and app/main.py • test_boundaries, test_reports |
 | §12 FastAPI Requirements | app/api and tests/required.txt • test_openapi |
-| §13 Database | app/models and alembic/versions • tests/migrations.py |
+| §13 Database | app/models, app/services/tickets.py and alembic/versions/008_query_performance.py • tests/migrations.py, N+1 scope checks |
 | §14 External API Integration | app/services/reports.py • test_errors, test_success, Cloudflare status endpoint |
-| §15 Unit Testing | tests/ • 65 pytest cases in QA |
+| §15 Unit Testing | tests/ • 75 pytest cases in QA |
 | §16 Docker Requirement | Dockerfile and docker-compose.yml • compose readiness and persistence |
 | §17 Environment Variables | .env.example and app/config.py • local and container startup |
 | §18 Suggested Project Structure | app/, frontend/, alembic/, tests/, docs/, data/ • repository inspection |
@@ -88,7 +88,7 @@ This ledger reflects implementation rather than M0 proposals. Evidence refers to
 - [x] PostgreSQL integrated — app/database · Chrome readiness
 - [x] Database migrations implemented — alembic/versions · tests/migrations.py
 - [x] ACID/transaction handling demonstrated — app/services/core.py · rollback + race + restart
-- [x] Proper database constraints/indexes — app/models · test_race
+- [x] Proper database constraints/indexes — app/models, alembic/versions/008_query_performance.py · migration round trip, scoped-index review and test_race
 - [x] MVC/layered architecture — README architecture · inspection
 - [x] Singleton pattern used appropriately — app/config.py · cached Settings
 - [x] SOLID principles demonstrated — README SOLID table · test_contract and test_sla
@@ -126,7 +126,7 @@ This ledger reflects implementation rather than M0 proposals. Evidence refers to
 - [x] Dockerfile — Dockerfile and frontend/Dockerfile · rebuilt images
 - [x] docker-compose.yml — docker-compose.yml · verified startup
 - [x] `.env.example` — .env.example · placeholder review
-- [x] Unit tests — tests/ · 65 passing cases
+- [x] Unit tests — tests/ · 75 passing cases
 - [x] API documentation — README.md and /openapi.json · verified schema
 - [x] README — README.md · local and Docker paths
 - [x] Architecture diagram — README.md · runtime graph
@@ -160,3 +160,5 @@ The 11 individual rows sum to **105**. The supplied total is **100**. Keep the d
 The seven-milestone brief supersedes the numbered planning documents. The current implementation uses integer keys, stored asset state maintained in the custody transaction, server-side opaque sessions, embedded timelines, one worker, role-specific React routes and Cloudflare Status. The public registration role is fixed to EMPLOYEE. Only the owner or admin may close a resolved request. The proposed §1 versus §3 interpretation limits assignment and full reports to ADMIN by default. Scoped support flags remain off. The earlier holiday integration, UUID proposal and admin-only close were superseded. No learner assessment has changed.
 
 Phase 1 authentication evidence (2026-12-24): R01 deliberately returns 403 under the revised account-creation requirement. POST /users remains admin-only. See tests/test_auth_recovery.py for the recovery, session revocation and token expiry contracts.
+
+Resource authorization evidence: tests/test_access_scope.py and tests/test_ticket_detail_queries.py cover backend object visibility and ticket-detail query growth. The full QA suite passed 79 tests with one upstream TestClient deprecation warning.

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Box, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Plus, Box, ArrowRight, Eye, EyeOff, Users } from "lucide-react";
 import { api, label } from "./api";
 import { useDesk, useList, useData } from "./hooks";
 import {
@@ -14,6 +14,7 @@ import {
   Pager,
   Table,
   Badge,
+  EmptyState,
 } from "./UI";
 export function Brand() {
   return (
@@ -104,6 +105,26 @@ export function Team() {
   const { state, params, set } = useList("/users"),
     [user, edit] = useState(null),
     { refresh } = useDesk();
+  const hasFilters = ["q", "role", "active"].some((key) => params.has(key));
+  const columns = [
+    [
+      "Name",
+      null,
+      (u) => (
+        <button className="link" onClick={() => edit(u)}>
+          {u.name}
+        </button>
+      ),
+    ],
+    ["ID", "code"],
+    ["Email", "email"],
+    ["Role", null, (u) => label(u.role)],
+    [
+      "Status",
+      null,
+      (u) => <Badge value={u.active ? "ACTIVE" : "INACTIVE"} />,
+    ],
+  ];
   return (
     <>
       <Heading title="Team" sub="Manage accounts and access.">
@@ -139,29 +160,29 @@ export function Team() {
         <Result state={state}>
           {(d) => (
             <>
-              <Table
-                rows={d.items}
-                filtered={!!params.size}
-                columns={[
-                  [
-                    "Name",
-                    null,
-                    (u) => (
-                      <button className="link" onClick={() => edit(u)}>
-                        {u.name}
-                      </button>
-                    ),
-                  ],
-                  ["ID", "code"],
-                  ["Email", "email"],
-                  ["Role", null, (u) => label(u.role)],
-                  [
-                    "Status",
-                    null,
-                    (u) => <Badge value={u.active ? "ACTIVE" : "INACTIVE"} />,
-                  ],
-                ]}
-              />
+              <div className="result-bar">
+                <p role="status">
+                  {d.total} account{d.total === 1 ? "" : "s"}
+                </p>
+                {hasFilters && <span className="badge">Filters applied</span>}
+              </div>
+              {d.items.length ? (
+                <Table rows={d.items} filtered={hasFilters} columns={columns} />
+              ) : hasFilters ? (
+                <Table rows={[]} filtered columns={columns} />
+              ) : (
+                <EmptyState
+                  title="No accounts yet"
+                  text="Add the first team member or clear the active filters."
+                  action={
+                    <Button onClick={() => edit({})}>
+                      <Plus size={16} />
+                      Add user
+                    </Button>
+                  }
+                  icon={Users}
+                />
+              )}
               <Pager data={d} set={set} />
             </>
           )}
@@ -238,11 +259,20 @@ function Equipment({ user }) {
       {(d) => (
         <section className="summary">
           <h2>Assigned equipment · {d.total}</h2>
-          {d.items.map((a) => (
-            <p key={a.id}>
-              {a.brand} {a.model} | {a.kind}<br />{a.tag} | Serial: {a.serial || "Not recorded"}
-            </p>
-          ))}
+          {d.items.length ? (
+            <ul className="equipment-list">
+              {d.items.map((a) => (
+                <li key={a.id}>
+                  <b>{a.brand} {a.model}</b>
+                  <span>
+                    {a.kind} · {a.tag} · Serial: {a.serial || "Not recorded"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">No equipment assigned to this account.</p>
+          )}
           {!!d.total && (
             <Link className="link" to={"/assets?holder_id=" + user.id}>
               See in inventory
@@ -258,50 +288,58 @@ export function Profile() {
   return (
     <>
       <Heading title="Your profile" sub={me.email + " · " + me.code} />
-      <div className="card p-6 max-w-xl">
-        <Form
-          action="Save changes"
-          submit={async (body) => {
-            const data = await api("/auth/me", "PATCH", {
-              ...body,
-              version: me.version,
-            });
-            signed({ ...me, ...data });
-            refresh("Profile saved");
-          }}
-        >
-          <Field
-            title="Display name"
-            defaultValue={me.name}
-            name="name"
-            required
-          />
-        </Form>
-        <h2 className="mt-8 mb-4">Security</h2>
-        <Form
-          action="Change password and sign out"
-          submit={async (data) => {
-            await api("/auth/password", "POST", data);
-            signed(null);
-          }}
-        >
-          <Field
-            title="Current password"
-            name="current_password"
-            autoComplete="current-password"
-            type="password"
-            required
-          />
-          <Field
-            title="New password (10–128 characters)"
-            autoComplete="new-password"
-            maxLength={128}
-            type="password"
-            name="password"
-            minLength={10}
-            required
-          />
-        </Form>
+      <div className="profile-grid">
+        <div className="card p-6">
+          <h2 className="mb-4">Profile details</h2>
+          <Form
+            action="Save changes"
+            submit={async (body) => {
+              const data = await api("/auth/me", "PATCH", {
+                ...body,
+                version: me.version,
+              });
+              signed({ ...me, ...data });
+              refresh("Profile saved");
+            }}
+          >
+            <Field
+              title="Display name"
+              defaultValue={me.name}
+              name="name"
+              required
+              hint="This name appears in tickets and activity logs."
+            />
+          </Form>
+        </div>
+        <div className="card p-6">
+          <h2 className="mb-4">Security</h2>
+          <Form
+            action="Change password and sign out"
+            submit={async (data) => {
+              await api("/auth/password", "POST", data);
+              signed(null);
+            }}
+          >
+            <Field
+              title="Current password"
+              name="current_password"
+              autoComplete="current-password"
+              type="password"
+              required
+              hint="Your current password is required to confirm the change."
+            />
+            <Field
+              title="New password (10–128 characters)"
+              autoComplete="new-password"
+              maxLength={128}
+              type="password"
+              name="password"
+              minLength={10}
+              required
+              hint="Use a unique password that you do not use elsewhere."
+            />
+          </Form>
+        </div>
       </div>
       <Link className="link" to="/">
         Back to workspace

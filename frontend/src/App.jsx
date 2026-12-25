@@ -24,6 +24,8 @@ import {
   User,
   ChevronDown,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { api, sessionToken, label } from "./api";
 import { Context } from "./hooks";
@@ -205,6 +207,7 @@ export default function App() {
 }
 
 function AppSidebar({ open, dismiss, pages, me }) {
+  const [collapsed, setCollapsed] = useState(false);
   return (
     <>
       {open && (
@@ -214,8 +217,17 @@ function AppSidebar({ open, dismiss, pages, me }) {
           onClick={dismiss}
         />
       )}
-      <aside className={open ? "open" : ""}>
+      <aside className={[open ? "open" : "", collapsed ? "collapsed" : ""].filter(Boolean).join(" ")}>
         <Brand />
+        <button
+          className="sidebar-toggle"
+          type="button"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-pressed={collapsed}
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>
         <button
           className="mobile"
           onClick={dismiss}

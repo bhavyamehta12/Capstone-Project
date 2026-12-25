@@ -30,7 +30,9 @@ def test_race(client):
     me = login(client, "admin")
     item = client.get("/assets?q=LAP-1023").json()["items"][0]
     url = "/assets/" + str(item["id"])
-    users = client.get("/users?role=EMPLOYEE").json()["items"]
+    users = [user for code in ("EMP-102", "EMP-103")
+             for user in client.get("/users", params={"role": "EMPLOYEE", "q": code}).json()["items"]
+             if user["code"] == code]
     priya = next(x["id"] for x in users if x["code"] == "EMP-102")
     sam = next(x["id"] for x in users if x["code"] == "EMP-103")
 

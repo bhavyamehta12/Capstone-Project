@@ -15,6 +15,7 @@ import {
   Result,
   Panel,
   Badge,
+  EmptyState,
 } from "./UI";
 const types = { Laptop, Monitor, Printer, Keyboard, Mouse };
 export function Device({ item, compact = false }) {
@@ -195,12 +196,17 @@ function Details({ id, close, admin }) {
                 <p>
                   {a.kind} · Serial {a.serial} · Purchased {a.purchased}
                 </p>
-                <h2>Quick checks</h2>
-                <ul className="list-disc pl-5">
-                  {a.checks.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
+                <div className="detail-section">
+                  <div className="detail-section-head">
+                    <h2>Quick checks</h2>
+                    <span className="badge">Asset details</span>
+                  </div>
+                  <ul className="list-disc pl-5">
+                    {a.checks.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
                 <Related id={a.id} />
               </div>
               <div className="stack summary">
@@ -283,16 +289,18 @@ function Details({ id, close, admin }) {
                   <>
                     <h2>Custody history</h2>
                     {a.history.length ? (
-                      a.history.map((h) => (
-                        <div key={h.start}>
-                          {h.employee}
-                          <small>
-                            {date(h.start)} → {h.end ? date(h.end) : "Present"}
-                          </small>
-                        </div>
-                      ))
+                      <div className="custody">
+                        {a.history.map((h) => (
+                          <div key={h.start}>
+                            <b>{h.employee}</b>
+                            <small>
+                              {date(h.start)} → {h.end ? date(h.end) : "Present"}
+                            </small>
+                          </div>
+                        ))}
+                      </div>
                     ) : (
-                      <p>No previous assignments.</p>
+                      <p className="muted">No previous assignments.</p>
                     )}
                   </>
                 )}
@@ -309,6 +317,9 @@ export default function Inventory() {
   const [id, show] = useState(null);
   const { me } = useDesk(),
     admin = me.role === "ADMIN";
+  const hasFilters = ["q", "kind", "status", "holder_id"].some((key) =>
+    params.has(key),
+  );
   return (
     <>
       <Heading
@@ -384,48 +395,80 @@ export default function Inventory() {
         <Result state={state}>
           {(d) => (
             <>
-              <Table
-                sort={(key) =>
-                  set(
-                    "sort",
-                    (params.get("sort") || "tag") === key ? "-" + key : key,
-                  )
-                }
-                rows={d.items}
-                filtered={!!params.size}
-                columns={[
-                  [
-                    "Device",
-                    "tag",
-                    (a) => (
-                      <button className="link" onClick={() => show(a.id)}>
-                        <Device item={a} compact />
-                      </button>
-                    ),
-                  ],
-                  ["Type", "kind"],
-                  ["Serial", "serial", a => a.serial || "Not recorded"],
-                  ["Status", "status", (a) => <Badge value={a.status} />],
-                  ...(admin
-                    ? [["Assigned to", null, (a) => a.holder || "—"]]
-                    : me.role === "EMPLOYEE"
-                      ? [
-                          [
-                            "Action",
-                            null,
-                            (a) => (
-                              <Link
-                                className="link"
-                                to={"/tickets?new=" + a.id}
-                              >
-                                Report a problem
-                              </Link>
-                            ),
-                          ],
-                        ]
-                      : []),
-                ]}
-              />
+              <div className="inventory-bar">
+                <p role="status">
+                  Showing <strong>{d.items.length}</strong> of{" "}
+                  <strong>{d.total}</strong> matching assets
+                </p>
+                <div className="table-legend" aria-label="Status legend">
+                  <span><i className="dot dot-available" />Available</span>
+                  <span><i className="dot dot-assigned" />Assigned</span>
+                  <span><i className="dot dot-repair" />Repair</span>
+                  <span><i className="dot dot-risk" />Risk</span>
+                </div>
+              </div>
+              {d.items.length ? (
+                <Table
+                  sort={(key) =>
+                    set(
+                      "sort",
+                      (params.get("sort") || "tag") === key ? "-" + key : key,
+                    )
+                  }
+                  rows={d.items}
+                  filtered={hasFilters}
+                  columns={[
+                    [
+                      "Device",
+                      "tag",
+                      (a) => (
+                        <button className="link" onClick={() => show(a.id)}>
+                          <Device item={a} compact />
+                        </button>
+                      ),
+                    ],
+                    ["Type", "kind"],
+                    ["Serial", "serial", a => a.serial || "Not recorded"],
+                    ["Status", "status", (a) => <Badge value={a.status} />],
+                    ...(admin
+                      ? [["Assigned to", null, (a) => a.holder || "—"]]
+                      : me.role === "EMPLOYEE"
+                        ? [
+                            [
+                              "Action",
+                              null,
+                              (a) => (
+                                <Link
+                                  className="link"
+                                  to={"/tickets?new=" + a.id}
+                                >
+                                  Report a problem
+                                </Link>
+                              ),
+                            ],
+                          ]
+                        : []),
+                  ]}
+                />
+              ) : (
+                <EmptyState
+                  title={hasFilters ? "No equipment matches" : "No equipment yet"}
+                  text={
+                    hasFilters
+                      ? "Try a different tag, type or condition, or clear the active filters."
+                      : "Add an asset or adjust the visibility filter to see the inventory."
+                  }
+                  action={
+                    <Button
+                      variant="secondary"
+                      onClick={() => set(null)}
+                    >
+                      Clear filters
+                    </Button>
+                  }
+                  icon={Laptop}
+                />
+              )}
               <Pager data={d} set={set} />
             </>
           )}

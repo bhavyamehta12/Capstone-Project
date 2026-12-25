@@ -2,7 +2,7 @@ import { serviceLevel } from "./time";
 import Actions from "./Actions";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, Inbox } from "lucide-react";
 import { useDesk, useList, useData } from "./hooks";
 import { api, label, date } from "./api";
 import {
@@ -16,6 +16,7 @@ import {
   Table,
   Result,
   Pager,
+  EmptyState,
 } from "./UI";
 import { Device } from "./Inventory";
 const priorities = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
@@ -115,6 +116,7 @@ export function Report({ close, asset }) {
           area
           required
           value={description}
+          hint={description.length + " / 5000 characters"}
           onChange={(e) => describe(e.target.value)}
           placeholder="What did you try? What did you see?"
         />
@@ -204,6 +206,12 @@ export default function Tickets() {
   const [id, show] = useState(null),
     [, update] = useSearchParams();
   const employee = me.role === "EMPLOYEE";
+  const hasFilters = ["q", "status", "priority", "queue", "active"].some((key) =>
+    params.has(key),
+  );
+  const columns = ticketColumns(show).filter(
+    ([key]) => !employee || key !== "Requester",
+  );
   const choose = (key, all, options) => (
     <select
       aria-label={all}
@@ -267,6 +275,12 @@ export default function Tickets() {
         <Result state={state}>
           {(d) => (
             <>
+              <div className="result-bar">
+                <p role="status">
+                  {d.total} {d.total === 1 ? "ticket" : "tickets"} found
+                </p>
+                {hasFilters && <span className="badge">Filters applied</span>}
+              </div>
               <div className="filters">
                 <span>
                   {d.total} {d.total === 1 ? "ticket" : "tickets"}
@@ -288,13 +302,30 @@ export default function Tickets() {
                     </button>
                   ))}
               </div>
-              <Table
-                filtered={!!params.size}
-                rows={d.items}
-                columns={ticketColumns(show).filter(
-                  ([key]) => !employee || key !== "Requester",
-                )}
-              />
+              {d.items.length ? (
+                <Table
+                  filtered={hasFilters}
+                  rows={d.items}
+                  columns={columns}
+                />
+              ) : hasFilters ? (
+                <Table filtered rows={[]} columns={columns} />
+              ) : (
+                <EmptyState
+                  title={employee ? "No tickets yet" : "No tickets in this view"}
+                  text={
+                    employee
+                      ? "Report a problem when your device needs support, or check back for new updates."
+                      : "Clear a filter or create a new ticket to see more results."
+                  }
+                  action={
+                    <Button onClick={() => show(0)}>
+                      {employee ? "Report a problem" : "New ticket"}
+                    </Button>
+                  }
+                  icon={Inbox}
+                />
+              )}
               <Pager data={d} set={set} />
             </>
           )}

@@ -10,6 +10,7 @@ from pydantic import (
     Field,
     SecretStr,
     StringConstraints,
+    model_validator,
 )
 
 
@@ -62,7 +63,7 @@ class EditUser(Change):
     active: bool
 
 
-class ResetPassword(Change):
+class AdminResetPassword(Change):
     password: Password | None = None
     reason: Text
 
@@ -112,7 +113,17 @@ class ForgotPassword(Input):
     email: EmailStr
 
 
+class VerifyRecoveryCode(ForgotPassword):
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
 class ResetPassword(Input):
     token: SecretStr = Field(min_length=43, max_length=128)
     password: Password
     confirm_password: Password
+
+    @model_validator(mode="after")
+    def passwords_match(self):
+        if self.password.get_secret_value() != self.confirm_password.get_secret_value():
+            raise ValueError("Passwords must match")
+        return self

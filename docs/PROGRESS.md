@@ -49,3 +49,15 @@ Next task is to complete an interactive IDE review when VS Code finishes updatin
 - Implemented Phase 1 public recovery, single-use tokens, password change and session revocation. The retained registration route always returns 403.
 - PostgreSQL QA suite: 74 passed. Migration 007 upgraded, downgraded and re-upgraded in a disposable schema. Browser QA verified mailbox delivery, reset and fresh sign-in. ESLint, six frontend tests and the Vite build passed.
 - External SMTP delivery and Phase 2 invitations remain unverified.
+
+## Backend audit and query-performance pass, 2026-12-24
+
+- Added Alembic revision `008_query_performance.py` with scoped indexes for active tickets, reporter/asset history, active custody by employee, asset requests and audit actors. QA upgraded to `008`; `tests/migrations.py` still verifies `17 → 1 → 17` through upgrade/downgrade/upgrade.
+- Reworked ticket detail projection to use a session-scoped user map, removing repeated per-row user lookups for comments, attachments and history; added an `actor_role` field to history entries.
+- Moved SLA summary counting into `app/services/tickets.py::sla_summary` and removed an unused controller import.
+- Fixed the admin user password-reset route, which was bound to the public reset-link schema and required an invalid `token`; it now uses a dedicated `AdminResetPassword` schema with `version`, `password` and `reason`. Added `test_admin_reset_password`.
+- Backend suite: **75 passed, 1 warning**; changed-module Pylint remains above the configured `9.5` threshold. Frontend unchanged and still clean.
+
+## Resource visibility and ticket query regression checks
+
+QA ran 79 backend tests successfully. Coverage includes hidden and missing resources, role and ownership checks, CSRF, WebSocket authorization, and support asset access before and after resolution. Ticket detail was measured on a dedicated SQLAlchemy connection with distinct history actors, comment authors and uploaders. Increasing each collection from one contribution to twelve kept the SELECT count constant and within nine. The implemented permission matrix is in 04_API_DESIGN.md.

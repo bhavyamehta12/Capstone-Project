@@ -88,45 +88,52 @@ def create(body: svc.Create, db=Depends(session), actor=Depends(admin)):
     return write(db, actor, svc.create_asset, body)
 
 
+def asset_admin(asset_id: int, actor=Depends(principal), db=Depends(session)):
+    if actor.role != "ADMIN":
+        require(db.scalar(svc.visible(db, actor).where(Device.id == asset_id)), "Asset not found", 404)
+        require(False, "Only administrators can change equipment", 403)
+    return actor
+
+
 @router.put("/assets/{asset_id}")
-def edit_put(asset_id: int, body: svc.Update, db=Depends(session), actor=Depends(admin)):
+def edit_put(asset_id: int, body: svc.Update, db=Depends(session), actor=Depends(asset_admin)):
     return write(db, actor, svc.edit_asset, asset_id, body)
 
 
 @router.patch("/assets/{asset_id}")
-def edit_patch(asset_id: int, body: svc.Update, db=Depends(session), actor=Depends(admin)):
+def edit_patch(asset_id: int, body: svc.Update, db=Depends(session), actor=Depends(asset_admin)):
     return write(db, actor, svc.edit_asset, asset_id, body)
 
 
 @router.delete("/assets/{asset_id}", status_code=204)
-def retire_delete(asset_id: int, version: int, db=Depends(session), actor=Depends(admin)):
+def retire_delete(asset_id: int, version: int, db=Depends(session), actor=Depends(asset_admin)):
     write(db, actor, svc.retire_asset, asset_id, version)
 
 
 @router.post("/assets/{asset_id}/retire")
 def retire_post(
-    asset_id: int, body: svc.Retire, db=Depends(session), actor=Depends(admin)
+    asset_id: int, body: svc.Retire, db=Depends(session), actor=Depends(asset_admin)
 ):
     return write(db, actor, svc.retire_asset, asset_id, body.version, body.reason)
 
 
 @router.post("/assets/{asset_id}/archive")
-def archive(asset_id: int, body: svc.Archive, db=Depends(session), actor=Depends(admin)):
+def archive(asset_id: int, body: svc.Archive, db=Depends(session), actor=Depends(asset_admin)):
     return write(db, actor, svc.archive_asset, asset_id, body)
 
 
 @router.post("/assets/{asset_id}/assign")
-def assign(asset_id: int, body: svc.Assign, db=Depends(session), actor=Depends(admin)):
+def assign(asset_id: int, body: svc.Assign, db=Depends(session), actor=Depends(asset_admin)):
     return write(db, actor, svc.assign_asset, asset_id, body)
 
 
 @router.post("/assets/{asset_id}/transfer")
-def transfer(asset_id: int, body: svc.Transfer, db=Depends(session), actor=Depends(admin)):
+def transfer(asset_id: int, body: svc.Transfer, db=Depends(session), actor=Depends(asset_admin)):
     return write(db, actor, svc.transfer_asset, asset_id, body)
 
 
 @router.post("/assets/{asset_id}/return")
-def take_back(asset_id: int, body: svc.Return, db=Depends(session), actor=Depends(admin)):
+def take_back(asset_id: int, body: svc.Return, db=Depends(session), actor=Depends(asset_admin)):
     return write(db, actor, svc.return_asset, asset_id, body)
 
 
@@ -196,6 +203,12 @@ def decide_request(
     request_id: int,
     body: svc.ReturnRequestDecision,
     db=Depends(session),
-    actor=Depends(admin),
+    actor=Depends(principal),
 ):
+    if actor.role != "ADMIN":
+        own_request = select(AssetRequest.id).where(
+            AssetRequest.id == request_id, AssetRequest.employee_id == actor.id
+        )
+        require(db.scalar(own_request), "Record not found", 404)
+        require(False, "Only administrators can decide requests", 403)
     return write(db, actor, svc.decide_asset_request, request_id, body)
